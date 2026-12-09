@@ -1,4 +1,4 @@
-﻿import { StyleSheet, Text, View, Animated, Easing } from "react-native";
+import { StyleSheet, Text, Animated, Easing } from "react-native";
 import React, { useEffect, useRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "@/navigation/router-compat";
@@ -31,7 +31,7 @@ const OnBoarding = () => {
     }, 3000);
 
     return () => clearTimeout(timeout);
-  }, []);
+  }, [fadeAnim, router, slideAnim]);
 
   return (
     <SafeAreaView style={styles.container}>

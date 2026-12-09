@@ -681,7 +681,7 @@ const TogetherScreen = ({
       mounted = false;
       void supabase.removeChannel(channel);
     };
-  }, [coupleId, user?.id, load, toast]);
+  }, [coupleId, partner?.time_zone, user?.id, load, toast]);
 
   const openModal = (kind: Exclude<ModalKind, null>) => {
     setModal(kind);
@@ -2669,6 +2669,11 @@ const styles = StyleSheet.create({
     marginTop: 6,
     textAlign: 'right',
   },
+  spaceHub: { paddingHorizontal: 19, paddingTop: 21 },
+  hubHeading: { color: '#4a413a', fontSize: 18, fontWeight: '800' },
+  hubSubtitle: { color: '#82766d', fontSize: 12, lineHeight: 18, marginTop: 4, marginBottom: 10 },
+  hubCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdfa', borderWidth: 1, borderColor: '#eee4d9', borderRadius: 16, padding: 13, marginTop: 9, gap: 11 },
+  hubIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',

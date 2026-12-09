@@ -1,4 +1,4 @@
-﻿import { useAppDispatch, useAppSelector } from "@/hooks/use-redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/use-redux";
 import { useToast } from "@/providers/toast-provider";
 import { setQuote } from "@/redux/slices/quotes-slice";
 import { setPartner, setUser } from "@/redux/slices/user-slice";
@@ -6,7 +6,7 @@ import { getActiveCouple, getCurrentProfile, supabase, unpairUsers } from "@/uti
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { LinearGradient } from "react-native-linear-gradient";
 import { useRouter } from "@/navigation/router-compat";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -40,7 +40,7 @@ const SettingsScreen = () => {
   const { top } = useSafeAreaInsets();
   const dispatch = useAppDispatch();
 
-  const fetchUserData = async () => {
+  const fetchUserData = useCallback(async () => {
     try {
       const userData = await getCurrentProfile();
       if (userData) {
@@ -60,11 +60,11 @@ const SettingsScreen = () => {
       }
     } catch (error) { console.warn("Could not load profile", error); }
     finally { setLoading(false); }
-  };
+  }, [dispatch]);
 
   useEffect(() => {
-    fetchUserData();
-  }, []);
+    void fetchUserData();
+  }, [fetchUserData]);
 
   const onRefresh = () => {
     setLoading(true);
@@ -243,23 +243,23 @@ const SettingsScreen = () => {
           )}
         </View>
 
-        {/* Optional subscription management and support */}
+        {/* Optional one-time support purchase */}
         {(
           <View style={styles.card}>
             <View style={styles.premiumHeader}>
               <Ionicons name={isPremium ? "heart" : "sparkles"} size={24} color="#a65f65" />
-              <Text style={styles.sectionTitle}>{isPremium ? "Membership active" : "Support Love Meter"}</Text>
+              <Text style={styles.sectionTitle}>{isPremium ? "Support purchase active" : "Support Love Meter"}</Text>
             </View>
             <Text style={styles.premiumDescription}>
               {isPremium
-                ? "All features are available to everyone. Manage or cancel your existing subscription here."
-                : "All features are free. An optional membership supports continued development."}
+                ? "All features are available to everyone. Thank you for supporting continued development."
+                : "All features are free. An optional one-time purchase supports continued development."}
             </Text>
             <TouchableOpacity
               style={[styles.button, styles.premiumButton]}
               onPress={() => router.push("/(tabs)/Settings/Payment")}
             >
-              <Text style={styles.buttonText}>{isPremium ? "Manage membership" : "Optional support"}</Text>
+              <Text style={styles.buttonText}>{isPremium ? "View support purchase" : "One-time support"}</Text>
             </TouchableOpacity>
           </View>
         )}

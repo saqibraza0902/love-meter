@@ -44,7 +44,7 @@ const RequestCard = ({
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [fadeAnim, scaleAnim]);
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
@@ -103,7 +103,7 @@ const RequestCard = ({
     </Animated.View>
   );
 };
-const viewReq = () => {
+const ViewReq = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.user);
@@ -236,7 +236,7 @@ const viewReq = () => {
   );
 };
 
-export default viewReq;
+export default ViewReq;
 
 const styles = StyleSheet.create({
   container: {

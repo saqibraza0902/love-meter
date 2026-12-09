@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { SafeAreaView, ScrollView, Text, View, StyleSheet } from "react-native";
 import ScreenBackButton from "@/components/ScreenBackButton";
 
@@ -23,9 +23,9 @@ const TermsConditions = () => {
             You may use the app for personal, non-commercial purposes only.
           </Text>
 
-          <Text style={styles.sectionTitle}>Features and subscriptions</Text>
+          <Text style={styles.sectionTitle}>Features and payments</Text>
           <Text style={styles.text}>
-            All app features, including quiz images and the relationship guide, are available without a paid membership. Any existing store subscription remains managed through your Apple App Store or Google Play account and can be canceled there.
+            All app features, including quiz images and the relationship guide, are available to everyone. Optional Love Meter Pro support is a one-time purchase processed by Polar and does not renew automatically. Any legacy store subscription remains managed through its original Apple App Store or Google Play account.
           </Text>
 
           <Text style={styles.sectionTitle}>3. Content</Text>

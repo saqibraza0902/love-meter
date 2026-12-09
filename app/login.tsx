@@ -1,4 +1,4 @@
-﻿import { useToast } from "@/providers/toast-provider";
+import { useToast } from "@/providers/toast-provider";
 import { handleApiError } from "@/utils/handle-api-errors";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { useRouter } from "@/navigation/router-compat";
@@ -21,7 +21,6 @@ const LoginScreen = () => {
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
   const router = useRouter();
   const { toast } = useToast();
 
@@ -105,10 +104,6 @@ const LoginScreen = () => {
             <Text style={styles.signupLink}>Sign Up</Text>
           </Text>
         </TouchableOpacity>
-
-        {errorMessage ? (
-          <Text style={styles.errorText}>{errorMessage}</Text>
-        ) : null}
       </View>
     </KeyboardAvoidingView>
   );

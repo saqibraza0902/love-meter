@@ -48,9 +48,6 @@ const QuizzesScreen = () => {
 
   const renderQuizItem = ({ item }: { item: any }) => {
     const isCreatedByUser = item.creatorId === user?.id;
-    const isForUser = item.partnerId === user?.id;
-    const targetName = isForUser ? user?.name : partner?.name;
-
     return (
       <TouchableOpacity
         style={[

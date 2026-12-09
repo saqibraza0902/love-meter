@@ -2,7 +2,6 @@
 import { useToast } from "@/providers/toast-provider";
 import { supabase, uploadImage } from "@/utils/supabase";
 import Feather from "react-native-vector-icons/Feather";
-import { useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "@/utils/image-picker-compat";
 import { useLocalSearchParams, useRouter } from "@/navigation/router-compat";
 import React, { useState } from "react";
@@ -50,7 +49,6 @@ const CreateQuiz = () => {
       correctIndex: null,
     },
   ]);
-  const navigation = useNavigation();
   const { user, partner } = useAppSelector((s) => s.user);
 
   const pickImage = async (qIndex: number, optIndex: number) => {

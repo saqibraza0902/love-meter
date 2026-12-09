@@ -4,7 +4,7 @@ import { getMediaUrl, supabase, uploadImage } from "@/utils/supabase";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "@/utils/image-picker-compat";
 import { LinearGradient } from "react-native-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -68,16 +68,16 @@ const CalendarScreen = () => {
 
   const gradientColors: [string, string] = ["#a65f65", "#f0dfdc"];
 
-  useEffect(() => {
-    loadMemories();
-  }, [user?.coupleId]);
-
-  const loadMemories = async () => {
+  const loadMemories = useCallback(async () => {
     setLoading(true);
     try { const data = await fetchMemories(user?.coupleId); setMemories(data); }
     catch (error) { console.warn("Could not load memories", error); }
     finally { setLoading(false); }
-  };
+  }, [user?.coupleId]);
+
+  useEffect(() => {
+    void loadMemories();
+  }, [loadMemories]);
 
   const handleDayPress = (day: any) => {
     setSelectedDate(day.dateString);

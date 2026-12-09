@@ -16,4 +16,12 @@ Use macOS with Xcode and CocoaPods. Open `ios/LoveMeter.xcodeproj` or run `npm r
 
 ## Backend
 
-The `supabase/` migrations and Edge Functions are unchanged. Apply migrations and deploy functions using the Supabase CLI as described in `supabase/README.md`. Keep service role keys and AI provider secrets on the server only.
+Apply the `supabase/` migrations and deploy Edge Functions using the Supabase CLI as described in `supabase/README.md`. Keep Polar access and webhook secrets, service role keys, and AI provider secrets on the server only.
+
+## Documentation
+
+- [Software architecture](docs/ARCHITECTURE.md): runtime components, data model, security boundaries, flows, deployment, and operational considerations.
+- [Feature guide](docs/FEATURES.md): user-facing feature behavior, data/access mapping, limitations, and roadmap suggestions.
+- [LinkedIn series](docs/LINKEDIN_SERIES.md): suggested post sequence and draft copy for sharing the build accurately.
+
+These documents describe the implementation represented in this repository. They do not assert that the hosted Supabase project, app-store products, webhook, or scheduled cleanup job are deployed.

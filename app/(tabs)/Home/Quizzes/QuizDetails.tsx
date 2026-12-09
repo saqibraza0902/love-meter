@@ -25,7 +25,6 @@ const QuizDetail = () => {
   const [quizData, setQuizData] = useState<any>({});
   const [submitted, setSubmitted] = useState(false);
   const [authorized, setAuthorized] = useState(false);
-  const [isCreator, setIsCreator] = useState(false);
   const [isPartner, setIsPartner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [quizMode, setQuizMode] = useState<"scored" | "conversation">("scored");
@@ -41,7 +40,6 @@ const QuizDetail = () => {
         const isUserCreator = data.creator_id === user?.id;
         setQuizMode(data.quiz_mode === "conversation" ? "conversation" : "scored");
         const isUserPartner = data.couple_id === user?.coupleId && !isUserCreator;
-        setIsCreator(isUserCreator);
         setIsPartner(isUserPartner);
         setAuthorized(isUserCreator || isUserPartner);
         let answersByQuestion = new Map<string, string>();
@@ -91,7 +89,7 @@ const QuizDetail = () => {
       }
     };
     if (user?.id) get_quiz();
-  }, [id, user?.id]);
+  }, [id, partner?.id, toast, user?.coupleId, user?.id]);
 
   const handleOptionSelect = (questionIndex: number, optionIndex: number) => {
     if (submitted) return; // Don't allow changes after submission

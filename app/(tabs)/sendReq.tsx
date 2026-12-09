@@ -23,7 +23,6 @@ import ScreenBackButton from "@/components/ScreenBackButton";
 const SendRequestScreen = () => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const currentUser = useAppSelector((state) => state.user.user);
   const router = useRouter();
@@ -50,7 +49,6 @@ const SendRequestScreen = () => {
 
     try {
       await sendPairingRequest(normalizedEmail);
-      setSuccess(true);
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 500,
@@ -100,7 +98,6 @@ const SendRequestScreen = () => {
             onChangeText={(text) => {
               setEmail(text);
               setError("");
-              setSuccess(false);
               fadeAnim.setValue(0);
             }}
             style={styles.input}

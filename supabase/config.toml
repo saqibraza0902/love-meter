@@ -6,6 +6,14 @@ project_id = "love-meter"
 
 [functions.revenuecat-webhook]
 verify_jwt = false
+[functions.polar-checkout]
+verify_jwt = true
+
+[functions.polar-webhook]
+verify_jwt = false
+
+[functions.polar-return]
+verify_jwt = false
 
 [functions.expire-daily-snaps]
 verify_jwt = true
