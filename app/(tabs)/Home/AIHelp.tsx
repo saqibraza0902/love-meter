@@ -112,7 +112,7 @@ const AIHelpScreen = () => {
     void loadPartnerConsent();
     return () => { active = false; };
   }, [partner?.id]);
-  const bothConsented = consented && partnerConsented;
+  const bothConsented = !!user?.paid && consented && partnerConsented;
   const activeConversation = conversations.find((conversation) => conversation.id === activeConversationId) || null;
 
   useEffect(() => {
@@ -252,6 +252,21 @@ const AIHelpScreen = () => {
       setAsking(false);
     }
   };
+
+  if (!user?.paid) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.paywall}>
+          <View style={styles.emptyIcon}><Ionicons name="lock-closed" size={24} color="#a65f65" /></View>
+          <Text style={styles.emptyTitle}>The Relationship Guide is part of Pro</Text>
+          <Text style={styles.emptyText}>Unlock the guide, period tracker, built-in quizzes, and image quizzes with a Pro plan.</Text>
+          <TouchableOpacity style={styles.paywallButton} onPress={() => router.push("/(tabs)/Settings/Payment")}>
+            <Text style={styles.paywallButtonText}>See Pro options</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -422,6 +437,9 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   lockedCard: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#edf1eb", padding: 14, borderRadius: 14, marginTop: 14 },
   lockedText: { flex: 1, color: "#657569", fontSize: 12, lineHeight: 17 },
+  paywall: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
+  paywallButton: { backgroundColor: "#a65f65", paddingVertical: 13, paddingHorizontal: 22, borderRadius: 14, marginTop: 18 },
+  paywallButtonText: { color: "#fffdfa", fontWeight: "700", fontSize: 14 },
   disclaimer: { color: "#988d82", fontSize: 10, lineHeight: 15, textAlign: "center", marginTop: 14, paddingHorizontal: 8 },
 });
 

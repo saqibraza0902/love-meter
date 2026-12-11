@@ -32,7 +32,7 @@ The Memories screen provides a shared place for couple memories. Records are sto
 
 ### Quizzes
 
-Partners can browse shared quizzes, create quizzes, and take them. A quiz can include multiple questions/options and option images. Scored quizzes use an answer key and report attempt results; conversation quizzes are prompts for discussion and do not require a correct answer. The quiz list reflects partner activity. Quiz creation and image upload are available without an active paid entitlement in the current migrations.
+Partners with active Pro access can browse shared quizzes, create quizzes, and take them. A quiz can include multiple questions/options and option images. Scored quizzes use an answer key and report attempt results; conversation quizzes are prompts for discussion and do not require a correct answer. The quiz list reflects partner activity. Pro is also required for the period tracker and relationship guide; database policies and Edge Functions enforce the paid gates.
 
 ### Things to do together
 
@@ -67,9 +67,9 @@ The relationship coach keeps separate, private conversation histories for each s
 
 Settings expose profile management, subscription status/management, privacy policy, terms, and account relationship controls. User profile data is separate from couple shared data. The backend controls which profile fields partners can see and which fields the owner can update.
 
-## Optional subscription
+## Pro access and Polar billing
 
-The native app can load RevenueCat monthly/annual packages, purchase a package, and restore purchases. RevenueCat events update a Supabase entitlement row. An entitlement is represented in the app as a paid/premium state. The latest feature-gate migration makes quizzes, quiz images, and the relationship coach available without premium; subscription remains an optional billing feature/account state. Actual purchase availability depends on Apple/Google store products, RevenueCat offerings, and webhook configuration.
+Polar sells Pro access. The first 200 covered people can buy lifetime access for €4 each; a two-person checkout uses two founding seats and costs €8. Once those seats are claimed or reserved, the offers are €2.50 per person per month (€5 for two). A paying member can also buy a separate partner seat later. The payer can cancel monthly access through Polar's customer portal; access remains until the paid period ends. Polar webhook events update Supabase entitlements, and RLS plus Edge Functions enforce access. RevenueCat support remains in the codebase for legacy store entitlements only.
 
 ## Feature and data map
 
@@ -79,13 +79,13 @@ The native app can load RevenueCat monthly/annual packages, purchase a package, 
 | Pairing | `pairing_requests`, `couples`, `couple_members` | Request participants; active membership for shared live features |
 | Chat | `messages` | Couple participants/members per table policy; message edits are guarded |
 | Memories | `memories`, private media | Couple-scoped; private object access policy |
-| Quizzes | `quizzes`, questions/options/keys/attempts/answers | Active couple members; scoring and answer validation through RPCs |
+| Quizzes | `quizzes`, questions/options/keys/attempts/answers | Active couple members with active Pro; scoring and answer validation through RPCs |
 | Things to do | `things_to_do` | Couple-scoped |
 | Everyday Together | `shared_*` tables | Active couple members; sketch writes use RPC validation |
 | Cycle tracker | `period_tracker_preferences`, `period_logs` | Owner by default; partner access/edit requires owner sharing consent |
 | Snaps | `shared_daily_snaps`, `shared_daily_streak_days`, `private-media` | Couple-only; snap media/rows expire after 24 hours; streak dates remain |
 | Relationship coach | `ai_coach_conversations`, `ai_coach_messages`, Edge Function + AI provider | Conversations are private to their owner; 50 user messages per conversation; both partners consent to shared context |
-| Subscription | RevenueCat + `entitlements` | Store purchase event reflected through authenticated webhook |
+| Pro billing | Polar + `entitlements` | Polar orders/subscriptions reflected through signed webhook; first 200 covered people can claim lifetime access |
 
 ## Current limitations to communicate accurately
 

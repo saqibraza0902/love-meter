@@ -4,6 +4,7 @@ import { supabase } from "@/utils/supabase";
 import { useRouter } from "@/navigation/router-compat";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import ScreenBackButton from "@/components/ScreenBackButton";
+import ProAccessGate from "@/components/ProAccessGate";
 import { QUIZ_STARTERS } from "@/constants/quiz-starters";
 import React, { useEffect, useState } from "react";
 import {
@@ -24,7 +25,7 @@ const QuizzesScreen = () => {
   const { user, partner } = useAppSelector((s) => s.user);
 
   useEffect(() => {
-    if (!user?.coupleId) { setQuizzes([]); setLoading(false); return; }
+    if (!user?.paid || !user?.coupleId) { setQuizzes([]); setLoading(false); return; }
     let active = true;
     const load = async () => {
       setLoading(true);
@@ -44,7 +45,7 @@ const QuizzesScreen = () => {
       .on("postgres_changes", { event: "*", schema: "public", table: "quiz_attempts" }, () => void load())
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
-  }, [user?.coupleId, partner?.id, toast]);
+  }, [user?.coupleId, user?.paid, partner?.id, toast]);
 
   const renderQuizItem = ({ item }: { item: any }) => {
     const isCreatedByUser = item.creatorId === user?.id;
@@ -87,6 +88,8 @@ const QuizzesScreen = () => {
       </TouchableOpacity>
     );
   };
+
+  if (!user?.paid) return <ProAccessGate feature="Quizzes" />;
 
   return (
     <SafeAreaView style={styles.container}>

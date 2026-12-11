@@ -25,7 +25,7 @@ const TermsConditions = () => {
 
           <Text style={styles.sectionTitle}>Features and payments</Text>
           <Text style={styles.text}>
-            All app features, including quiz images and the relationship guide, are available to everyone. Optional Love Meter Pro support is a one-time purchase processed by Polar and does not renew automatically. Any legacy store subscription remains managed through its original Apple App Store or Google Play account.
+            The Relationship Guide, period tracker, built-in quizzes, and image quizzes require Love Meter Pro. The first 200 covered people can purchase lifetime access for €4 per person. After founding access is sold out, Pro costs €2.50 per person per month and renews until canceled. Payments and subscription management are processed by Polar. A purchaser may cover their active partner in the same checkout.
           </Text>
 
           <Text style={styles.sectionTitle}>3. Content</Text>

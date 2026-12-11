@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ScreenBackButton from "@/components/ScreenBackButton";
+import ProAccessGate from "@/components/ProAccessGate";
 import { QUIZ_STARTERS } from "@/constants/quiz-starters";
 
 type Option = {
@@ -266,6 +267,8 @@ const CreateQuiz = () => {
       </View>
     );
   };
+
+  if (!user?.paid) return <ProAccessGate feature="Quizzes" />;
 
   return (
     <SafeAreaView style={styles.container}>

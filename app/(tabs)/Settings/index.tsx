@@ -243,23 +243,23 @@ const SettingsScreen = () => {
           )}
         </View>
 
-        {/* Optional one-time support purchase */}
+        {/* Love Meter Pro access and billing */}
         {(
           <View style={styles.card}>
             <View style={styles.premiumHeader}>
               <Ionicons name={isPremium ? "heart" : "sparkles"} size={24} color="#a65f65" />
-              <Text style={styles.sectionTitle}>{isPremium ? "Support purchase active" : "Support Love Meter"}</Text>
+              <Text style={styles.sectionTitle}>{isPremium ? "Love Meter Pro is active" : "Unlock Love Meter Pro"}</Text>
             </View>
             <Text style={styles.premiumDescription}>
               {isPremium
-                ? "All features are available to everyone. Thank you for supporting continued development."
-                : "All features are free. An optional one-time purchase supports continued development."}
+                ? "Your account has access to the Relationship Guide, period tracker, built-in quizzes, and image quizzes."
+                : "Pro unlocks the Relationship Guide, period tracker, built-in quizzes, and image quizzes."}
             </Text>
             <TouchableOpacity
               style={[styles.button, styles.premiumButton]}
               onPress={() => router.push("/(tabs)/Settings/Payment")}
             >
-              <Text style={styles.buttonText}>{isPremium ? "View support purchase" : "One-time support"}</Text>
+              <Text style={styles.buttonText}>{isPremium ? "Manage Pro access" : "See Pro plans"}</Text>
             </TouchableOpacity>
           </View>
         )}

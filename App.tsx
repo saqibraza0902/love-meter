@@ -135,6 +135,20 @@ function AppNavigator() {
             }, 0);
           },
         )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "entitlements",
+            filter: `user_id=eq.${userId}`,
+          },
+          () => {
+            setTimeout(() => {
+              if (mounted) void hydrateAccount(userId).catch(error => console.warn("Could not refresh purchase access", error));
+            }, 0);
+          },
+        )
         .subscribe();
     };
     const activateSession = async (userId: string, resetNavigation: boolean): Promise<boolean> => {

@@ -4,7 +4,7 @@
 
 ## 1. Product and system overview
 
-Love Meter is a couple-focused mobile application. It supports individual accounts, pairing, shared communication and activities, everyday coordination, an opt-in AI relationship coach, and optional subscription management. The mobile client is React Native with TypeScript. Supabase provides authentication, PostgreSQL, row-level security (RLS), Realtime, Storage, and Edge Functions. RevenueCat handles mobile store purchases and sends entitlement events back to Supabase.
+Love Meter is a couple-focused mobile application. It supports individual accounts, pairing, shared communication and activities, everyday coordination, an opt-in AI relationship coach, and Polar Pro billing. The mobile client is React Native with TypeScript. Supabase provides authentication, PostgreSQL, row-level security (RLS), Realtime, Storage, and Edge Functions. Polar handles lifetime and monthly checkout and sends signed webhook events to Supabase.
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,9 @@ flowchart LR
   APP --> DB[Supabase Postgres<br/>Data API + RLS]
   APP <--> RT[Supabase Realtime]
   APP --> ST[Supabase Storage<br/>private-media / public-content]
-  APP --> RC[RevenueCat SDK]
-  RC --> WH[RevenueCat webhook<br/>Supabase Edge Function]
+  APP --> PC[Polar checkout Edge Function]
+  PC --> POLAR[Polar hosted checkout]
+  POLAR --> WH[Polar signed webhook<br/>Supabase Edge Function]
   WH --> DB
   APP --> AI[relationship-coach<br/>Supabase Edge Function]
   AI --> LLM[OpenAI-compatible AI endpoint]
@@ -33,7 +34,7 @@ flowchart LR
 | Authentication and backend client | `@supabase/supabase-js`; AsyncStorage session persistence and app foreground-aware token refresh |
 | Backend | Supabase Auth, Postgres, RLS, Realtime, Storage, Deno Edge Functions |
 | Media | `react-native-image-picker`, `react-native-blob-util`, `base64-arraybuffer`; Supabase Storage |
-| Purchases | `react-native-purchases` (RevenueCat) |
+| Purchases | Polar hosted checkout and customer portal |
 | Native platforms | Android and iOS project directories; native modules require native builds |
 | Build tooling | React Native CLI, Metro, Babel, TypeScript, ESLint, Jest |
 
@@ -51,10 +52,9 @@ Dependency versions are declared in `package.json`; this table is a summary, not
 | `hooks/` | Typed Redux hooks and auth-related hooks |
 | `redux/` | Redux store, persisted user slice, quotes slice |
 | `utils/supabase/` | Supabase singleton, pair helpers, media helpers, and chat queries/writes |
-| `utils/revenuecat.ts` | RevenueCat configuration, package selection, purchase, and restore helpers |
 | `constants/`, `types/` | Static quiz starters, colors, and shared type declarations |
 | `supabase/migrations/` | Ordered database schema, functions, grants, triggers, RLS, Storage policies, and Realtime publication changes |
-| `supabase/functions/` | AI coach, RevenueCat webhook, and expired-snap cleanup functions |
+| `supabase/functions/` | AI coach, Polar checkout/webhook/portal, legacy RevenueCat webhook, and expired-snap cleanup functions |
 | `ios/`, `android/` | Native platform projects and app configuration |
 
 The old route names and `utils/legacy-firebase-config.json` are migration-era artifacts. Screens inspected in the current app call Supabase; the legacy Firebase configuration is retained for a possible data export/cutover and is not the active backend client.
@@ -103,7 +103,7 @@ The client saves the user's prompt in `ai_coach_messages` under their private `a
 
 ### Subscriptions
 
-On native platforms, the app configures RevenueCat using a platform public SDK key and the Supabase Auth UUID as app user ID. RevenueCat provides offerings and purchases/restores. Its webhook is bearer-secret protected and upserts `entitlements` using the service role. The app reads the resulting active flag from Supabase. Store configuration, webhook delivery, and database entitlement state must all be set up for production.
+Polar checkout runs in the `polar-checkout` Edge Function. It reserves first-200 lifetime seats atomically, verifies the configured product's price and billing mode, and creates a hosted checkout. The signed `polar-webhook` handler claims the seats or projects subscription status into `entitlements`. The `polar-customer-portal` function opens hosted subscription management for the payer. The app reads entitlement state from Supabase; RLS and server function checks enforce access.
 
 ## 6. Data model map
 
@@ -117,7 +117,7 @@ The complete schema is defined by the SQL migrations; the following is the domai
 | Memories | `memories` belongs to couple/user and can reference private media |
 | Quizzes | `quizzes` → `quiz_questions` → `quiz_options`; `quiz_answer_keys`; `quiz_attempts` → `quiz_answers`; scored and conversation modes |
 | To-do list | `things_to_do` belongs to couple, with creator/completion fields |
-| Subscription | `entitlements` keyed by user, synced by RevenueCat webhook |
+| Pro billing | `entitlements`, founder seat reservations and claimed seats, synced by Polar webhook |
 | Everyday Together | `shared_statuses`, `shared_calendar_events`, `shared_goals`, `shared_notes`, `shared_links`, `shared_sketchboards` scoped to couple |
 | Cycle tracking | `period_tracker_preferences` per user/couple and `period_logs`; includes opt-in sharing, cycle/period length, tracking preference, and timezone-aware start/end timestamps |
 | Daily snaps | `shared_daily_snaps` for expiring media and `shared_daily_streak_days` for date-only streak history |
@@ -131,8 +131,8 @@ The complete schema is defined by the SQL migrations; the following is the domai
 - Active couple membership gates live shared data and private media. Ending a couple revokes active-couple access, even where historical records remain.
 - Period data is private to its owner by default. The owner controls partner visibility; a later migration permits the opted-in partner to add/edit cycle entries. Explain consent clearly because partner edit rights follow sharing consent.
 - AI context is gated server-side on both partners' stored expanded-context consent. Consent can be revoked from the Relationship Guide screen. Private AI chats are owner-only and capped at 50 user messages; the model sees only bounded recent chat history and a limited sample of couple activity.
-- RevenueCat webhook authorization uses a dedicated bearer secret; the webhook and cleanup function use service-role access only on the server.
-- Never put service-role credentials or AI provider credentials in the mobile `.env`. Values in the native app are extractable; Supabase URL/anon key and RevenueCat public SDK keys are expected client configuration, with RLS/webhook controls providing protection.
+- Polar webhook signatures are validated with the configured signing secret; billing and cleanup functions use service-role access only on the server.
+- Never put service-role credentials, Polar credentials, or AI provider credentials in the mobile `.env`. Values in the native app are extractable; Supabase URL/anon key are public client configuration, with RLS and server-side controls providing protection.
 - Notes/checklists and chat are ordinary database records and are not end-to-end encrypted. Signed URLs are time-limited access URLs, not end-to-end encryption.
 - Retained legacy Firebase configuration should be treated as sensitive project metadata. Remove it after migration/cutover no longer requires it and rotate any exposed credentials.
 
@@ -148,8 +148,8 @@ Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `REVE
 2. Enable/configure email-password Auth and production email redirect/confirmation URLs.
 3. Ensure Storage buckets and policies match `private-media` and `public-content` assumptions.
 4. Set `AI_CHAT_COMPLETIONS_URL`, `AI_PROVIDER_API_KEY`, `AI_PROVIDER_MODEL`, and `REVENUECAT_WEBHOOK_SECRET` as Edge Function secrets. The project also needs standard Supabase URL, anon key, and service-role secret in the function runtime.
-5. Deploy `relationship-coach`, `revenuecat-webhook`, and `expire-daily-snaps`. The webhook is configured without JWT verification but validates its bearer secret itself. The cleanup function accepts a signed-in user call and a scheduled service-role bearer call.
-6. Configure RevenueCat's `premium` entitlement, monthly/annual products and current offering; point the webhook at `/functions/v1/revenuecat-webhook` with the configured secret.
+5. Deploy `relationship-coach`, `polar-checkout`, `polar-customer-portal`, `polar-webhook`, `polar-return`, and `expire-daily-snaps`. The Polar webhook is configured without JWT verification but validates its signature itself. The cleanup function accepts a signed-in user call and a scheduled service-role bearer call.
+6. Configure four Polar products for the selected environment: founder single (€4 one-time), founder couple (€8 one-time), monthly single (€2.50/month), and monthly couple (€5/month). Set the corresponding `POLAR_*_PRODUCT_ID` secrets and configure the Polar webhook at `/functions/v1/polar-webhook` for checkout expiry, order payment/refunds, and subscription lifecycle events.
 7. Schedule `expire-daily-snaps` every 15 minutes using the service-role bearer token in the scheduler's secret store. Never embed it in the app.
 
 Useful local commands: `npm install`, `npm start`, `npm run android`, `npm run ios`, `npm run lint`, and `npm test`. The repository does not include a CI workflow, automated deployment pipeline, or confirmed production environment in the files inspected.
@@ -172,7 +172,7 @@ Useful local commands: `npm install`, `npm start`, `npm run android`, `npm run i
 | Relational quiz/message records | Per-row realtime, paging, concurrent writes, and queryable history | More joins and schema/migration work than embedded documents |
 | Redux persisted account projection | Quick app startup and shared UI state | Can become stale; backend remains authoritative and hydration must reconcile it |
 | AI only through Edge Function | Provider secrets remain server-side; consent checked centrally | Provider availability, cost, and its data-retention terms remain external dependencies |
-| RevenueCat as billing integration | Store abstraction and webhook-based entitlement projection | Entitlement correctness depends on identity mapping, webhook validation, and delivery monitoring |
+| Polar as billing integration | Hosted checkout/portal, limited founder lifetime seats, and webhook-based entitlement projection | Entitlement correctness depends on identity mapping, webhook validation, and delivery monitoring |
 
 ## 11. Recommended next architecture work
 
@@ -180,4 +180,4 @@ Prioritize: (1) integration tests for RLS and critical RPCs, particularly unpair
 
 ## 12. Source of truth
 
-Use `App.tsx`, `package.json`, `utils/supabase/index.ts`, `utils/revenuecat.ts`, the feature screens, `supabase/migrations/*.sql`, `supabase/functions/*/index.ts`, `.env.example`, and `supabase/README.md` to verify implementation details. Where this document and executable schema differ, the code and latest applied migration govern.
+Use `App.tsx`, `package.json`, `utils/supabase/index.ts`, the feature screens, `supabase/migrations/*.sql`, `supabase/functions/*/index.ts`, `.env.example`, and `supabase/README.md` to verify implementation details. Where this document and executable schema differ, the code and latest applied migration govern.

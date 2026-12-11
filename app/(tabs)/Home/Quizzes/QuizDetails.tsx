@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ScreenBackButton from "@/components/ScreenBackButton";
+import ProAccessGate from "@/components/ProAccessGate";
 
 const QuizDetail = () => {
   const { params } = useRoute();
@@ -31,6 +32,7 @@ const QuizDetail = () => {
 
   useEffect(() => {
     const get_quiz = async () => {
+      if (!user?.paid) { setLoading(false); return; }
       try {
         setLoading(true);
         const { data, error } = await supabase.from("quizzes")
@@ -89,7 +91,7 @@ const QuizDetail = () => {
       }
     };
     if (user?.id) get_quiz();
-  }, [id, partner?.id, toast, user?.coupleId, user?.id]);
+  }, [id, partner?.id, toast, user?.coupleId, user?.id, user?.paid]);
 
   const handleOptionSelect = (questionIndex: number, optionIndex: number) => {
     if (submitted) return; // Don't allow changes after submission
@@ -154,6 +156,8 @@ const QuizDetail = () => {
       </SafeAreaView>
     );
   }
+
+  if (!user?.paid) return <ProAccessGate feature="Quizzes" />;
 
   return (
     <SafeAreaView style={{ flex: 1, padding: 16 }}>

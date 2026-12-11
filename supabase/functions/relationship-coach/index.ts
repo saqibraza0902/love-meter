@@ -29,6 +29,10 @@ Deno.serve(async (request) => {
     const { data: authData, error: authError } = await client.auth.getUser();
     const user = authData.user;
     if (authError || !user) return json({ error: "Sign in to use relationship help." }, 401);
+    const { data: entitlement, error: entitlementError } = await client.from("entitlements")
+      .select("active").eq("user_id", user.id).maybeSingle();
+    if (entitlementError) return json({ error: "Pro access could not be verified." }, 500);
+    if (!entitlement?.active) return json({ error: "Love Meter Pro is required to use the relationship guide.", code: "pro_required" }, 403);
 
     const { question, conversationId, userMessageId } = await request.json();
     if (typeof question !== "string" || !question.trim() || question.length > 2000 ||

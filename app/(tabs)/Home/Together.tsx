@@ -1754,7 +1754,7 @@ const TogetherScreen = ({
             </>
           )}
 
-          {showCycle && (
+          {showCycle && (user?.paid ? (
             <>
               <SectionHead
                 icon="heart-half-outline"
@@ -2366,7 +2366,16 @@ const TogetherScreen = ({
                 </Text>
               </View>
             </>
-          )}
+          ) : (
+            <View style={styles.lockedFeatureCard}>
+              <View style={styles.periodIcon}><Ionicons name="lock-closed" size={19} color="#a65f65" /></View>
+              <Text style={styles.lockedFeatureTitle}>Period tracking is part of Pro</Text>
+              <Text style={styles.lockedFeatureCopy}>Pro also unlocks the Relationship Guide, built-in quizzes, and image quizzes.</Text>
+              <TouchableOpacity style={styles.unlockButton} onPress={() => router.push('/(tabs)/Settings/Payment')}>
+                <Text style={styles.unlockButtonText}>See Pro options</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
 
           {showPlanning && (
             <>
@@ -3658,6 +3667,19 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
   },
+  lockedFeatureCard: {
+    alignItems: 'center',
+    backgroundColor: '#fffdfa',
+    borderRadius: 18,
+    borderColor: '#e9dfd3',
+    borderWidth: 1,
+    padding: 20,
+    marginTop: 10,
+  },
+  lockedFeatureTitle: { color: '#4a413a', fontSize: 15, fontWeight: '700', marginTop: 10, textAlign: 'center' },
+  lockedFeatureCopy: { color: '#82766d', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 5 },
+  unlockButton: { backgroundColor: '#a65f65', paddingHorizontal: 18, paddingVertical: 11, borderRadius: 12, marginTop: 14 },
+  unlockButtonText: { color: '#fffdfa', fontSize: 12, fontWeight: '700' },
   periodHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cycleForecastCard: {
     flexDirection: 'row',

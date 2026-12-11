@@ -1,7 +1,8 @@
-﻿import { useAppSelector } from "@/hooks/use-redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/use-redux";
 import { useToast } from "@/providers/toast-provider";
 import { useRouter } from "@/navigation/router-compat";
 import { supabase } from "@/utils/supabase";
+import { setUser } from "@/redux/slices/user-slice";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Ionicons from "react-native-vector-icons/Ionicons";
@@ -9,20 +10,32 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const PaymentScreen = () => {
   const router = useRouter();
-  const { user } = useAppSelector((state) => state.user);
+  const dispatch = useAppDispatch();
+  const { user, partner } = useAppSelector((state) => state.user);
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
+  const [billingType, setBillingType] = useState<string | null>(null);
+  const [subscriptionOwnerId, setSubscriptionOwnerId] = useState<string | null>(null);
+  const [periodEnd, setPeriodEnd] = useState<string | null>(null);
+  const [includePartner, setIncludePartner] = useState(false);
 
   const refreshEntitlement = useCallback(async () => {
     if (!user?.id) return false;
-    const { data, error } = await supabase.from("entitlements").select("active").eq("user_id", user.id).maybeSingle();
+    const { data, error } = await supabase.from("entitlements")
+      .select("active,billing_type,provider_owner_user_id,current_period_end")
+      .eq("user_id", user.id).maybeSingle();
     if (error) throw error;
     const active = Boolean(data?.active);
     setIsPremium(active);
+    if (user.paid !== active) dispatch(setUser({ ...user, paid: active }));
+    setBillingType(data?.billing_type || null);
+    setSubscriptionOwnerId(data?.provider_owner_user_id || null);
+    setPeriodEnd(data?.current_period_end || null);
     return active;
-  }, [user?.id]);
+  }, [dispatch, user?.id, user?.paid]);
 
   useEffect(() => {
     let mounted = true;
@@ -33,11 +46,11 @@ const PaymentScreen = () => {
     return () => { mounted = false; subscription.remove(); };
   }, [refreshEntitlement, toast]);
 
-  const purchase = async () => {
+  const purchase = async (partnerOnly = false) => {
     if (!user?.id || purchasing) return;
     try {
       setPurchasing(true);
-      const { data, error } = await supabase.functions.invoke("polar-checkout");
+      const { data, error } = await supabase.functions.invoke("polar-checkout", { body: { includePartner: partnerOnly ? false : includePartner, partnerOnly } });
       if (error) {
         let message = error.message || "Checkout could not be created.";
         const response = (error as any).context;
@@ -54,6 +67,28 @@ const PaymentScreen = () => {
     } catch (error: any) {
       toast(error?.message || "Checkout could not be opened.");
     } finally { setPurchasing(false); }
+  };
+
+  const manageSubscription = async () => {
+    if (managing) return;
+    try {
+      setManaging(true);
+      const { data, error } = await supabase.functions.invoke("polar-customer-portal");
+      if (error) {
+        let message = error.message || "Subscription management could not be opened.";
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          try { const payload = await response.json(); if (payload?.error) message = payload.error; } catch { /* Use the function error. */ }
+        }
+        throw new Error(message);
+      }
+      if (typeof data?.url !== "string") throw new Error("Subscription management is unavailable.");
+      await Linking.openURL(data.url);
+    } catch (error: any) {
+      toast(error.message || "Subscription management could not be opened.");
+    } finally {
+      setManaging(false);
+    }
   };
 
   const verifyPurchase = async () => {
@@ -73,26 +108,47 @@ const PaymentScreen = () => {
         </TouchableOpacity>
         <View style={styles.heroIcon}><Ionicons name="heart" size={27} color="#a65f65" /></View>
         <Text style={styles.title}>{isPremium ? "Thank you for your support" : "Support Love Meter"}</Text>
-        <Text style={styles.subtitle}>Make a one-time purchase to support continued development. There are no recurring charges.</Text>
+        <Text style={styles.subtitle}>Pro unlocks the relationship guide, period tracker, built-in quizzes, and image quizzes.</Text>
 
         <View style={styles.perksCard}>
-          <Text style={styles.perksHeading}>Available to everyone</Text>
-          <Perk icon="images-outline" title="Picture quizzes" detail="Add image choices to your couple quizzes for free." />
+          <Text style={styles.perksHeading}>Included with Pro</Text>
+          <Perk icon="images-outline" title="All quizzes" detail="Use built-in quiz decks, create quizzes, and add image choices." />
+          <Perk icon="heart-half-outline" title="Period tracker" detail="Keep track of cycles with your privacy and sharing controls." />
           <Perk icon="sparkles-outline" title="Relationship guide" detail="Get thoughtful ideas grounded in shared context, when both partners opt in." />
         </View>
 
         {isPremium ? <View style={styles.memberCard}>
           <Ionicons name="checkmark-circle" size={25} color="#5f806b" />
-          <View style={{ flex: 1, marginLeft: 11 }}><Text style={styles.memberTitle}>Your support purchase is active</Text><Text style={styles.memberCopy}>All features are available to everyone.</Text></View>
+          <View style={{ flex: 1, marginLeft: 11 }}>
+            <Text style={styles.memberTitle}>{billingType === "subscription" ? "Pro subscription is active" : "Lifetime Pro access is active"}</Text>
+            <Text style={styles.memberCopy}>{subscriptionOwnerId && subscriptionOwnerId !== user?.id ? "Your partner is paying for your Pro access." : billingType === "subscription" ? `Renews monthly${periodEnd ? ` · current period ends ${new Date(periodEnd).toLocaleDateString()}` : ""}.` : "Your one-time purchase keeps Pro active."}</Text>
+          </View>
         </View> : <>
-          <View style={styles.planHeading}><Text style={styles.perksHeading}>One-time support</Text></View>
-          <View style={styles.planCard}><Ionicons name="heart-outline" size={22} color="#a65f65" style={{ marginRight: 12 }} /><View style={{ flex: 1 }}><Text style={styles.planTitle}>Love Meter Pro</Text><Text style={styles.planSubtitle}>Pay once · no renewal</Text></View><Text style={styles.planPrice}>See price at checkout</Text></View>
+          <View style={styles.planHeading}><Text style={styles.perksHeading}>Pro access</Text></View>
+          <View style={styles.planCard}><Ionicons name="heart-outline" size={22} color="#a65f65" style={{ marginRight: 12 }} /><View style={{ flex: 1 }}><Text style={styles.planTitle}>Founding offer</Text><Text style={styles.planSubtitle}>First 200 covered people · €4 once per person, lifetime</Text></View></View>
+          <View style={styles.planCard}><Ionicons name="refresh-outline" size={22} color="#a65f65" style={{ marginRight: 12 }} /><View style={{ flex: 1 }}><Text style={styles.planTitle}>After the founding offer</Text><Text style={styles.planSubtitle}>€2.50 per person each month · cancel any time</Text></View></View>
+          {!!partner?.id && <TouchableOpacity style={styles.partnerOption} onPress={() => setIncludePartner(value => !value)}>
+            <View style={[styles.checkbox, includePartner && styles.checkboxChecked]}>{includePartner && <Ionicons name="checkmark" size={15} color="#fffdfa" />}</View>
+            <View style={{ flex: 1 }}><Text style={styles.partnerTitle}>Pay for my partner too</Text><Text style={styles.partnerCopy}>Cover both people in one checkout; the total is shown before payment.</Text></View>
+          </TouchableOpacity>}
           {loading ? <ActivityIndicator color="#a65f65" style={{ marginVertical: 18 }} /> : null}
-          <TouchableOpacity style={[styles.subscribeButton, (loading || purchasing) && styles.disabledButton]} onPress={purchase} disabled={loading || purchasing}>
+          <TouchableOpacity style={[styles.subscribeButton, (loading || purchasing) && styles.disabledButton]} onPress={() => void purchase()} disabled={loading || purchasing}>
             {purchasing ? <ActivityIndicator color="#fff" /> : <Text style={styles.subscribeText}>Continue to secure checkout</Text>}
           </TouchableOpacity>
-          <Text style={styles.renewalNote}>Secure checkout is provided by Polar. This is a one-time payment and will not renew.</Text>
+          <Text style={styles.renewalNote}>The checkout automatically applies a founding seat if one is available. Monthly subscriptions renew until canceled in Polar’s customer portal.</Text>
         </>}
+
+        {isPremium && subscriptionOwnerId === user?.id && !!partner?.id && <View style={styles.addPartnerCard}>
+          <Text style={styles.partnerTitle}>Give Pro access to your partner</Text>
+          <Text style={styles.partnerCopy}>Your access stays as it is. Checkout buys a separate seat for your active partner at the current offer.</Text>
+          <TouchableOpacity style={[styles.subscribeButton, purchasing && styles.disabledButton]} onPress={() => void purchase(true)} disabled={loading || purchasing}>
+            {purchasing ? <ActivityIndicator color="#fff" /> : <Text style={styles.subscribeText}>Pay for my partner</Text>}
+          </TouchableOpacity>
+        </View>}
+
+        {isPremium && billingType === "subscription" && subscriptionOwnerId === user?.id && <TouchableOpacity style={styles.manageButton} onPress={() => void manageSubscription()} disabled={managing}>
+          {managing ? <ActivityIndicator color="#a65f65" /> : <Text style={styles.manageText}>Manage or cancel subscription</Text>}
+        </TouchableOpacity>}
 
         <TouchableOpacity style={styles.restoreButton} onPress={verifyPurchase} disabled={loading}>
           <Text style={styles.restoreText}>Refresh purchase status</Text>
@@ -126,6 +182,14 @@ const styles = StyleSheet.create({
   planTitle: { color: "#4a413a", fontSize: 14, fontWeight: "700" },
   planSubtitle: { color: "#887d73", fontSize: 11, marginTop: 3 },
   planPrice: { color: "#493e37", fontSize: 12, fontWeight: "700" },
+  partnerOption: { flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#e9dfd3", borderRadius: 15, padding: 13, marginTop: 4 },
+  addPartnerCard: { backgroundColor: "#fffdfa", borderWidth: 1, borderColor: "#e9dfd3", borderRadius: 16, padding: 14, marginBottom: 10 },
+  checkbox: { width: 23, height: 23, borderRadius: 7, borderWidth: 1, borderColor: "#b9aaa0", alignItems: "center", justifyContent: "center" },
+  checkboxChecked: { backgroundColor: "#6d8777", borderColor: "#6d8777" },
+  partnerTitle: { color: "#4a413a", fontSize: 13, fontWeight: "700" },
+  partnerCopy: { color: "#82766d", fontSize: 10, lineHeight: 15, marginTop: 3 },
+  manageButton: { alignSelf: "center", minHeight: 46, justifyContent: "center", paddingHorizontal: 15, marginTop: 5 },
+  manageText: { color: "#a65f65", fontSize: 13, fontWeight: "700" },
   subscribeButton: { minHeight: 50, borderRadius: 15, backgroundColor: "#a65f65", justifyContent: "center", alignItems: "center", marginTop: 10 },
   disabledButton: { opacity: 0.5 },
   subscribeText: { color: "#fffdfa", fontSize: 15, fontWeight: "700" },
