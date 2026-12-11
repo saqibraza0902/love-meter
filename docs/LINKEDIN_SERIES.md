@@ -15,7 +15,7 @@ Publish a series of 8–10 standalone posts, each with one visual and one engine
 5. **Security is part of the feature** — Show how Supabase RLS and Storage policies scope shared data to active couples, and how sensitive cycle data remains private until opted in.
 6. **Realtime chat that handles concurrent sends** — Explain separate message rows, server-side IDs, pagination, read receipts, edits/soft deletion, and Realtime updates.
 7. **Shared everyday tools** — Demo calendar/goals/notes, timezone clocks, sketchboard, links, and temporary photo snaps. Mention expiry cleanup as lifecycle engineering.
-8. **Consent-gated AI** — Describe both-partner opt-in and the exact context sent (question, bios, up to 30 recent messages). Be clear an external provider processes it and avoid implying therapy or diagnosis.
+8. **Consent-gated AI** — Describe both-partner opt-in, private saved AI chats, the 50-prompt conversation cap, and selected shared context. Be clear an external provider processes it and avoid implying therapy or diagnosis.
 9. **Subscriptions and entitlements** — Explain the RevenueCat → webhook → Supabase entitlement flow. Only call it production-ready once app-store products and webhook delivery have been verified.
 10. **What I learned / what's next** — Discuss migration from Firebase to Supabase as a separate data-migration problem, then share the next concrete milestone (testing, data migration, observability, or launch readiness).
 
@@ -39,7 +39,7 @@ That gives the product a consistent model for shared history, but it also means 
 
 AI features need a clear data boundary. Love Meter's relationship coach is designed to require opt-in from both partners before shared context is used.
 
-When a question is submitted, the server checks consent and sends the question, both profile bios, and up to 30 recent shared messages to the configured AI provider. The app does not save the prompt or answer as chat history. The provider is external, so its processing and retention terms matter too.
+When a question is submitted, the server checks both partners' expanded-context consent and sends a bounded recent chat history plus selected shared relationship context to the configured AI provider. AI coach conversations are saved privately to each account, not shared with the partner. The provider is external, so its processing and retention terms matter too.
 
 I’m working on [specific consent/retention improvement or current status].
 

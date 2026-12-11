@@ -24,7 +24,14 @@ Deno.serve(async (request) => {
 
     const productId = requiredEnv("POLAR_PRODUCT_ID");
     const accessToken = requiredEnv("POLAR_ACCESS_TOKEN");
-    const apiBase = Deno.env.get("POLAR_ENVIRONMENT") === "sandbox"
+    const environment = (Deno.env.get("POLAR_ENVIRONMENT") || "sandbox").trim().toLowerCase();
+    if (environment !== "sandbox" && environment !== "production") {
+      return json({ error: "POLAR_ENVIRONMENT must be sandbox or production." }, 503);
+    }
+    if (environment === "production" && Deno.env.get("POLAR_LIVE_PAYMENTS_ENABLED") !== "true") {
+      return json({ error: "Live checkout is disabled. Set POLAR_LIVE_PAYMENTS_ENABLED=true to deliberately enable it." }, 503);
+    }
+    const apiBase = environment === "sandbox"
       ? "https://sandbox-api.polar.sh/v1"
       : "https://api.polar.sh/v1";
     const productResponse = await fetch(`${apiBase}/products/${productId}`, {

@@ -34,6 +34,14 @@ import SendRequest from "@/app/(tabs)/sendReq";
 import ViewRequests from "@/app/(tabs)/viewReq";
 
 const Stack = createNativeStackNavigator();
+const linking = {
+  prefixes: ["lovemeter://"],
+  config: {
+    screens: {
+      Payment: "payment",
+    },
+  },
+};
 const screens = [
   ["Login", Login],
   ["Signup", Signup],
@@ -186,7 +194,7 @@ function AppNavigator() {
   }, [dispatch, hydrateAccount, toast]);
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={setRootNavigation}>
+    <NavigationContainer ref={navigationRef} linking={linking} onReady={setRootNavigation}>
       {initialRoute ? (
         <Stack.Navigator initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
           {screens.map(([name, component]) => (

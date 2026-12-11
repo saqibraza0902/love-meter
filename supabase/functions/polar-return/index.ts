@@ -9,6 +9,7 @@ Deno.serve((request) => {
   const message = completed
     ? "If your payment succeeded, your account will update after Polar confirms it."
     : "You can return to the app whenever you are ready.";
+  const appUrl = `${safeScheme}://payment`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -29,8 +30,9 @@ Deno.serve((request) => {
     <main>
       <h1>${heading}</h1>
       <p>${message}</p>
-      <a href="${safeScheme}://payment">Return to Love Meter</a>
+      <a href="${appUrl}">Return to Love Meter</a>
     </main>
+    <script>window.location.replace(${JSON.stringify(appUrl)});</script>
   </body>
 </html>`;
 
@@ -38,7 +40,7 @@ Deno.serve((request) => {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",

@@ -14,6 +14,7 @@ export interface IUser {
   score: number;
   coupleId?: string;
   ai_consent_at?: string | null;
+  ai_relationship_context_consent_at?: string | null;
   time_zone?: string;
 }
 

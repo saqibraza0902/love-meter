@@ -109,13 +109,13 @@ const STATUS_PRESETS = [
   'Free for a call',
 ];
 const DAILY_CONNECTION_PROMPTS = [
-  'Whatâ€™s one tiny thing that made today easier?',
+  "What's one tiny thing that made today easier?",
   'If I could teleport to you for an hour, what should we do?',
   'What are you looking forward to this week?',
   'What kind of company would feel good tonight?',
-  'Whatâ€™s something you want us to remember about this season?',
+  "What's something you want us to remember about this season?",
   'What song matches your mood today?',
-  'Whatâ€™s one little way I can support you tomorrow?',
+  "What's one little way I can support you tomorrow?",
 ];
 const NOTE_CATEGORIES = ['note', 'immigration', 'checklist'] as const;
 
@@ -157,7 +157,7 @@ function eventDateLabel(value: string) {
       : isTomorrow(date)
       ? 'Tomorrow'
       : format(date, 'EEE, d MMM')
-  } Â· ${format(date, 'h:mm a')}`;
+  }· ${format(date, 'h:mm a')}`;
 }
 
 function dateAtNoon(value: string) {
@@ -227,32 +227,66 @@ function median(values: number[]) {
 }
 
 function getCycleInsights(rows: PeriodRow[]) {
-  const ordered = [...rows].sort((a, b) => a.period_start.localeCompare(b.period_start));
-  const intervals = ordered.slice(1).map((row, index) =>
-    differenceInCalendarDays(dateAtNoon(row.period_start), dateAtNoon(ordered[index].period_start)),
-  ).filter(days => days >= 15 && days <= 60).slice(-6);
-  const periodDays = ordered.filter(row => row.period_end).map(row =>
-    differenceInCalendarDays(dateAtNoon(row.period_end!), dateAtNoon(row.period_start)) + 1,
-  ).filter(days => days >= 1 && days <= 15).slice(-6);
+  const ordered = [...rows].sort((a, b) =>
+    a.period_start.localeCompare(b.period_start),
+  );
+  const intervals = ordered
+    .slice(1)
+    .map((row, index) =>
+      differenceInCalendarDays(
+        dateAtNoon(row.period_start),
+        dateAtNoon(ordered[index].period_start),
+      ),
+    )
+    .filter(days => days >= 15 && days <= 60)
+    .slice(-6);
+  const periodDays = ordered
+    .filter(row => row.period_end)
+    .map(
+      row =>
+        differenceInCalendarDays(
+          dateAtNoon(row.period_end!),
+          dateAtNoon(row.period_start),
+        ) + 1,
+    )
+    .filter(days => days >= 1 && days <= 15)
+    .slice(-6);
   const averageCycleDays = median(intervals);
   const averagePeriodDays = median(periodDays);
   const latest = ordered[ordered.length - 1];
   const latestStart = latest?.period_start_at
     ? new Date(latest.period_start_at)
-    : latest ? dateAtNoon(latest.period_start) : null;
-  const nextStart = latestStart && averageCycleDays
-    ? format(addDays(latestStart, averageCycleDays), 'yyyy-MM-dd')
+    : latest
+    ? dateAtNoon(latest.period_start)
     : null;
+  const nextStart =
+    latestStart && averageCycleDays
+      ? format(addDays(latestStart, averageCycleDays), 'yyyy-MM-dd')
+      : null;
   const deviations = averageCycleDays
     ? intervals.map(days => Math.abs(days - averageCycleDays))
     : [];
   const estimateMarginDays = deviations.length
     ? Math.min(7, Math.max(2, median(deviations) || 2))
     : 3;
-  return { ordered, intervals, averageCycleDays, averagePeriodDays, latest, latestStart, nextStart, estimateMarginDays };
+  return {
+    ordered,
+    intervals,
+    averageCycleDays,
+    averagePeriodDays,
+    latest,
+    latestStart,
+    nextStart,
+    estimateMarginDays,
+  };
 }
 
-function cyclePhaseForDate(start: string, periodEnd: string | null, nextStart: string | null, date: string) {
+function cyclePhaseForDate(
+  start: string,
+  periodEnd: string | null,
+  nextStart: string | null,
+  date: string,
+) {
   const elapsed = differenceInCalendarDays(dateAtNoon(date), dateAtNoon(start));
   if (elapsed < 0) return null;
   const day = elapsed + 1;
@@ -260,10 +294,17 @@ function cyclePhaseForDate(start: string, periodEnd: string | null, nextStart: s
   if (!periodEnd && day === 1) return { day, phase: 'Period' };
   if (!nextStart) return { day, phase: 'Tracking' };
   if (date >= nextStart) return { day, phase: 'Period may be due' };
-  const ovulationWindowStart = format(addDays(dateAtNoon(nextStart), -16), 'yyyy-MM-dd');
-  const ovulationWindowEnd = format(addDays(dateAtNoon(nextStart), -10), 'yyyy-MM-dd');
+  const ovulationWindowStart = format(
+    addDays(dateAtNoon(nextStart), -16),
+    'yyyy-MM-dd',
+  );
+  const ovulationWindowEnd = format(
+    addDays(dateAtNoon(nextStart), -10),
+    'yyyy-MM-dd',
+  );
   if (date < ovulationWindowStart) return { day, phase: 'Follicular estimate' };
-  if (date <= ovulationWindowEnd) return { day, phase: 'Ovulation window estimate' };
+  if (date <= ovulationWindowEnd)
+    return { day, phase: 'Ovulation window estimate' };
   return { day, phase: 'Luteal estimate' };
 }
 
@@ -308,8 +349,11 @@ const TogetherScreen = ({
   const [periodOwnerId, setPeriodOwnerId] = useState('');
   const [tracksMyPeriods, setTracksMyPeriods] = useState(false);
   const [partnerTracksPeriods, setPartnerTracksPeriods] = useState(false);
-  const [cycleDatePickerKind, setCycleDatePickerKind] = useState<CycleDatePickerKind>(null);
-  const [expandedCycleMonth, setExpandedCycleMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [cycleDatePickerKind, setCycleDatePickerKind] =
+    useState<CycleDatePickerKind>(null);
+  const [expandedCycleMonth, setExpandedCycleMonth] = useState(
+    format(new Date(), 'yyyy-MM'),
+  );
   const [expandedPeriodId, setExpandedPeriodId] = useState<string | null>(null);
   const [periodDateText, setPeriodDateText] = useState(
     format(new Date(), 'yyyy-MM-dd'),
@@ -449,10 +493,20 @@ const TogetherScreen = ({
     );
     setSharePeriods(!!ownPreference?.share_with_partner);
     setPartnerSharesPeriods(!!partnerPreference?.share_with_partner);
-    setTracksMyPeriods(ownPreference?.tracks_periods ?? (periodResult.data || []).some(row => row.user_id === user.id));
-    setPartnerTracksPeriods(partnerPreference?.tracks_periods ?? (periodResult.data || []).some(row => row.user_id === partner?.id));
-    const ownTracks = ownPreference?.tracks_periods ?? (periodResult.data || []).some(row => row.user_id === user.id);
-    const partnerTracks = partnerPreference?.tracks_periods ?? (periodResult.data || []).some(row => row.user_id === partner?.id);
+    setTracksMyPeriods(
+      ownPreference?.tracks_periods ??
+        (periodResult.data || []).some(row => row.user_id === user.id),
+    );
+    setPartnerTracksPeriods(
+      partnerPreference?.tracks_periods ??
+        (periodResult.data || []).some(row => row.user_id === partner?.id),
+    );
+    const ownTracks =
+      ownPreference?.tracks_periods ??
+      (periodResult.data || []).some(row => row.user_id === user.id);
+    const partnerTracks =
+      partnerPreference?.tracks_periods ??
+      (periodResult.data || []).some(row => row.user_id === partner?.id);
     const initialCycleOwner = ownTracks
       ? user.id
       : partnerTracks && partnerPreference?.share_with_partner && partner?.id
@@ -461,7 +515,9 @@ const TogetherScreen = ({
     setPeriodOwnerId(current => {
       const currentAvailable =
         (current === user.id && ownTracks) ||
-        (current === partner?.id && partnerTracks && !!partnerPreference?.share_with_partner);
+        (current === partner?.id &&
+          partnerTracks &&
+          !!partnerPreference?.share_with_partner);
       return currentAvailable ? current : initialCycleOwner;
     });
     for (const profile of timezoneResult.data || []) {
@@ -862,9 +918,13 @@ const TogetherScreen = ({
     period =>
       period.user_id === (periodOwnerId || user?.id) && !period.period_end,
   );
-  const canManageSelectedCycle = periodOwnerId === user?.id
-    ? tracksMyPeriods
-    : !!partner?.id && periodOwnerId === partner.id && partnerTracksPeriods && partnerSharesPeriods;
+  const canManageSelectedCycle =
+    periodOwnerId === user?.id
+      ? tracksMyPeriods
+      : !!partner?.id &&
+        periodOwnerId === partner.id &&
+        partnerTracksPeriods &&
+        partnerSharesPeriods;
   const upcomingEvents = useMemo(() => events.slice(0, 8), [events]);
   const visibleGoals = useMemo(
     () => goals.filter(goal => !goal.completed_at),
@@ -910,9 +970,16 @@ const TogetherScreen = ({
       ? format(new Date(latestSelectedPeriod.period_end_at), 'yyyy-MM-dd')
       : latestSelectedPeriod.period_end
     : null;
-  const estimatedPeriodEnd = latestStartDate && selectedOwnerInsights.averagePeriodDays
-    ? format(addDays(dateAtNoon(latestStartDate), selectedOwnerInsights.averagePeriodDays - 1), 'yyyy-MM-dd')
-    : latestStartDate;
+  const estimatedPeriodEnd =
+    latestStartDate && selectedOwnerInsights.averagePeriodDays
+      ? format(
+          addDays(
+            dateAtNoon(latestStartDate),
+            selectedOwnerInsights.averagePeriodDays - 1,
+          ),
+          'yyyy-MM-dd',
+        )
+      : latestStartDate;
   const currentCyclePhase = latestStartDate
     ? cyclePhaseForDate(
         latestStartDate,
@@ -923,7 +990,8 @@ const TogetherScreen = ({
         format(new Date(), 'yyyy-MM-dd'),
       )
     : null;
-  const predictionIsOverdue = !!selectedOwnerInsights.nextStart &&
+  const predictionIsOverdue =
+    !!selectedOwnerInsights.nextStart &&
     selectedOwnerInsights.nextStart < format(new Date(), 'yyyy-MM-dd');
   const cycleMarks = useMemo(() => {
     const marks: Record<string, any> = {};
@@ -967,12 +1035,14 @@ const TogetherScreen = ({
   const cycleMonthGroups = useMemo(() => {
     const groups = new Map<string, PeriodRow[]>();
     for (const row of periods) {
-      const month = (row.period_start_at
+      const month = row.period_start_at
         ? format(new Date(row.period_start_at), 'yyyy-MM')
-        : row.period_start.slice(0, 7));
+        : row.period_start.slice(0, 7);
       groups.set(month, [...(groups.get(month) || []), row]);
     }
-    return [...groups.entries()].sort(([left], [right]) => right.localeCompare(left));
+    return [...groups.entries()].sort(([left], [right]) =>
+      right.localeCompare(left),
+    );
   }, [periods]);
   const writeStatus = async (body: string) => {
     if (!user?.id || !coupleId) return;
@@ -1002,11 +1072,15 @@ const TogetherScreen = ({
     }
   };
 
-  const openCycleDatePicker = (kind: Exclude<CycleDatePickerKind, null>, row?: PeriodRow) => {
+  const openCycleDatePicker = (
+    kind: Exclude<CycleDatePickerKind, null>,
+    row?: PeriodRow,
+  ) => {
     const ownerId = periodOwnerId || user?.id;
     const ownerZone = ownerId === user?.id ? myTimeZone : partnerTimeZone;
     const todayForOwner = calendarDateInZone(new Date(), ownerZone);
-    const dateInstant = kind === 'end' ? row?.period_end_at : row?.period_start_at;
+    const dateInstant =
+      kind === 'end' ? row?.period_end_at : row?.period_start_at;
     const storedDate = kind === 'end' ? row?.period_end : row?.period_start;
     const date = row
       ? dateInstant
@@ -1014,8 +1088,18 @@ const TogetherScreen = ({
         : storedDate || todayForOwner
       : todayForOwner;
     const time = dateInstant
-      ? new Intl.DateTimeFormat('en-GB', { timeZone: ownerZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(dateInstant))
-      : new Intl.DateTimeFormat('en-GB', { timeZone: ownerZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+      ? new Intl.DateTimeFormat('en-GB', {
+          timeZone: ownerZone,
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date(dateInstant))
+      : new Intl.DateTimeFormat('en-GB', {
+          timeZone: ownerZone,
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date());
     setPeriodDateText(date);
     setSelectedCycleDate(date);
     setPeriodTimeText(time);
@@ -1027,7 +1111,9 @@ const TogetherScreen = ({
     if (!user?.id || !coupleId) return;
     const ownerId = periodOwnerId || user.id;
     if (ownerId === user.id && !tracksMyPeriods)
-      return toast('Turn on cycle tracking for yourself or choose a shared partner cycle.');
+      return toast(
+        'Turn on cycle tracking for yourself or choose a shared partner cycle.',
+      );
     if (ownerId !== user.id && !partnerTracksPeriods)
       return toast('Your partner has not enabled cycle tracking.');
     if (ownerId !== user.id && !partnerSharesPeriods)
@@ -1085,11 +1171,22 @@ const TogetherScreen = ({
       return toast('Cycle tracking is turned off for this person.');
     if (targetPeriod.user_id !== user.id && !partnerSharesPeriods)
       return toast('Your partner needs to enable cycle sharing first.');
-    const ownerTimeZone = targetPeriod.user_id === user.id ? myTimeZone : partnerTimeZone;
-    const endInstant = dateTimeInZone(selectedCycleDate, periodTimeText, ownerTimeZone);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedCycleDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(periodTimeText) || selectedCycleDate > calendarDateInZone(new Date(), ownerTimeZone))
+    const ownerTimeZone =
+      targetPeriod.user_id === user.id ? myTimeZone : partnerTimeZone;
+    const endInstant = dateTimeInZone(
+      selectedCycleDate,
+      periodTimeText,
+      ownerTimeZone,
+    );
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(selectedCycleDate) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(periodTimeText) ||
+      selectedCycleDate > calendarDateInZone(new Date(), ownerTimeZone)
+    )
       return toast('Choose a valid past or current end date and time.');
-    if (selectedCycleDate < (targetPeriod.period_end || targetPeriod.period_start))
+    if (
+      selectedCycleDate < (targetPeriod.period_end || targetPeriod.period_start)
+    )
       return toast('Choose an end date on or after the period started.');
     const { error } = await supabase
       .from('period_logs')
@@ -1106,7 +1203,8 @@ const TogetherScreen = ({
 
   const setPeriodSharing = async (enabled: boolean) => {
     if (!user?.id || !coupleId) return;
-    if (enabled && !tracksMyPeriods) return toast('Turn on cycle tracking before sharing it.');
+    if (enabled && !tracksMyPeriods)
+      return toast('Turn on cycle tracking before sharing it.');
     try {
       const { error } = await supabase
         .from('period_tracker_preferences')
@@ -1130,17 +1228,26 @@ const TogetherScreen = ({
 
   const setMyCycleTracking = async (enabled: boolean) => {
     if (!user?.id || !coupleId) return;
-    const { error } = await supabase.from('period_tracker_preferences').upsert({
-      user_id: user.id,
-      couple_id: coupleId,
-      share_with_partner: enabled ? sharePeriods : false,
-      tracks_periods: enabled,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'user_id' });
-    if (error) return toast(error.message || 'Could not update cycle settings.');
+    const { error } = await supabase.from('period_tracker_preferences').upsert(
+      {
+        user_id: user.id,
+        couple_id: coupleId,
+        share_with_partner: enabled ? sharePeriods : false,
+        tracks_periods: enabled,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    );
+    if (error)
+      return toast(error.message || 'Could not update cycle settings.');
     setTracksMyPeriods(enabled);
     if (!enabled) setSharePeriods(false);
-    if (!enabled && periodOwnerId === user.id) setPeriodOwnerId(partnerTracksPeriods && partnerSharesPeriods && partner?.id ? partner.id : '');
+    if (!enabled && periodOwnerId === user.id)
+      setPeriodOwnerId(
+        partnerTracksPeriods && partnerSharesPeriods && partner?.id
+          ? partner.id
+          : '',
+      );
     if (enabled) setPeriodOwnerId(user.id);
   };
 
@@ -1296,7 +1403,7 @@ const TogetherScreen = ({
                 : 'Make time together'}
             </Text>
             <Text style={styles.heroCopy}>
-              Make room for the everyday stuff and the future youâ€™re building
+              Make room for the everyday stuff and the future you're building
               together.
             </Text>
             {(showPlanning || isHub) && (
@@ -1319,7 +1426,7 @@ const TogetherScreen = ({
             )}
             {(showPlanning || isHub) && (
               <Text style={styles.clockHint}>
-                Local clocks Â· Updated {format(clock, 'h:mm a')}
+                Local clocks Updated {format(clock, 'h:mm a')}
               </Text>
             )}
           </LinearGradient>
@@ -1509,7 +1616,7 @@ const TogetherScreen = ({
                           <Text style={styles.rowTitle}>
                             {snap.user_id === user?.id
                               ? 'Your moment'
-                              : `${partner?.name || 'Partner'}â€™s moment`}
+                              : `${partner?.name || 'Partner'}'s moment`}
                           </Text>
                           <Text
                             numberOfLines={2}
@@ -1564,7 +1671,7 @@ const TogetherScreen = ({
                     />
                   </View>
                   <Text style={styles.statusBody}>
-                    {myStatus?.body || 'Whatâ€™s on your mind?'}
+                    {myStatus?.body || "What's on your mind?"}
                   </Text>
                   <Text style={styles.statusHint}>
                     {myStatus
@@ -1662,24 +1769,57 @@ const TogetherScreen = ({
                   <View style={styles.rowCopy}>
                     <Text style={styles.rowTitle}>Cycle tracking</Text>
                     <Text style={styles.rowSubtitle}>
-                      I will learn from logged dates and refine the estimates over time.
+                      I will learn from logged dates and refine the estimates
+                      over time.
                     </Text>
                   </View>
                 </View>
                 <View style={styles.shareRow}>
                   <View style={styles.rowCopy}>
                     <Text style={styles.rowTitle}>Track periods for me</Text>
-                    <Text style={styles.rowSubtitle}>A personal tracking preference, not a gender label. Turn it off to hide your cycle tab.</Text>
+                    <Text style={styles.rowSubtitle}>
+                      A personal tracking preference, not a gender label. Turn
+                      it off to hide your cycle tab.
+                    </Text>
                   </View>
-                  <TouchableOpacity style={[styles.switch, tracksMyPeriods && styles.switchOn]} onPress={() => void setMyCycleTracking(!tracksMyPeriods)}><View style={[styles.switchThumb, tracksMyPeriods && styles.switchThumbOn]} /></TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.switch, tracksMyPeriods && styles.switchOn]}
+                    onPress={() => void setMyCycleTracking(!tracksMyPeriods)}
+                  >
+                    <View
+                      style={[
+                        styles.switchThumb,
+                        tracksMyPeriods && styles.switchThumbOn,
+                      ]}
+                    />
+                  </TouchableOpacity>
                 </View>
                 <Text style={styles.inputLabel}>
-                  {tracksMyPeriods && partnerTracksPeriods && partnerSharesPeriods ? 'Choose a cycle' : tracksMyPeriods ? 'Your cycle' : partnerTracksPeriods ? 'Partner cycle' : 'No cycle tracking is enabled'}
+                  {tracksMyPeriods &&
+                  partnerTracksPeriods &&
+                  partnerSharesPeriods
+                    ? 'Choose a cycle'
+                    : tracksMyPeriods
+                    ? 'Your cycle'
+                    : partnerTracksPeriods
+                    ? 'Partner cycle'
+                    : 'No cycle tracking is enabled'}
                 </Text>
-                {!tracksMyPeriods && partnerTracksPeriods && !partnerSharesPeriods && <Text style={styles.emptyCycleHistory}>Your partner tracks a cycle but has not shared it with you.</Text>}
+                {!tracksMyPeriods &&
+                  partnerTracksPeriods &&
+                  !partnerSharesPeriods && (
+                    <Text style={styles.emptyCycleHistory}>
+                      Your partner tracks a cycle but has not shared it with
+                      you.
+                    </Text>
+                  )}
                 <View style={styles.choiceRow}>
                   {[
-                    { id: user?.id || '', name: user?.name || 'My cycle', allowed: tracksMyPeriods },
+                    {
+                      id: user?.id || '',
+                      name: user?.name || 'My cycle',
+                      allowed: tracksMyPeriods,
+                    },
                     {
                       id: partner?.id || '',
                       name: `${partner?.name || 'Partner'} cycle`,
@@ -1711,23 +1851,100 @@ const TogetherScreen = ({
                       </TouchableOpacity>
                     ))}
                 </View>
-                {canManageSelectedCycle && <View style={styles.cycleForecastCard}>
-                  <View style={styles.cycleForecastIcon}><Ionicons name="sparkles-outline" size={18} color="#a65f65" /></View>
-                  <View style={styles.cycleForecastCopy}>
-                    <Text style={styles.cycleForecastTitle}>What your logs suggest</Text>
-                    {selectedOwnerInsights.nextStart && !predictionIsOverdue ? <>
-                      <Text style={styles.cycleForecastDate}>Next period may start from {format(addDays(dateAtNoon(selectedOwnerInsights.nextStart), -selectedOwnerInsights.estimateMarginDays), 'd MMM')} to {format(addDays(dateAtNoon(selectedOwnerInsights.nextStart), selectedOwnerInsights.estimateMarginDays), 'd MMM')}</Text>
-                      <Text style={styles.cycleForecastBody}>Based on {selectedOwnerInsights.intervals.length} previous {selectedOwnerInsights.intervals.length === 1 ? 'cycle' : 'cycles'}; the typical interval is {selectedOwnerInsights.averageCycleDays} days between starts.</Text>
-                    </> : selectedOwnerInsights.nextStart ? <Text style={styles.cycleForecastBody}>The estimated start window has passed. Log the next start when it happens to refresh predictions.</Text> : <Text style={styles.cycleForecastBody}>{selectedOwnerPeriods.length ? 'Log the next period start to learn the time between starts.' : 'Log period starts and ends to build a personal timeline.'}</Text>}
-                    {selectedOwnerInsights.averagePeriodDays && <Text style={styles.cycleForecastBody}>Past logged periods usually lasted about {selectedOwnerInsights.averagePeriodDays} days.</Text>}
-                    {currentCyclePhase && <Text style={styles.cycleForecastPhase}>Today: cycle day {currentCyclePhase.day} - {currentCyclePhase.phase}</Text>}
-                    <Text style={styles.cycleForecastNote}>Estimates use this person's logged dates and can vary from month to month. Not for medical or contraception guidance.</Text>
+                {canManageSelectedCycle && (
+                  <View style={styles.cycleForecastCard}>
+                    <View style={styles.cycleForecastIcon}>
+                      <Ionicons
+                        name="sparkles-outline"
+                        size={18}
+                        color="#a65f65"
+                      />
+                    </View>
+                    <View style={styles.cycleForecastCopy}>
+                      <Text style={styles.cycleForecastTitle}>
+                        What your logs suggest
+                      </Text>
+                      {selectedOwnerInsights.nextStart &&
+                      !predictionIsOverdue ? (
+                        <>
+                          <Text style={styles.cycleForecastDate}>
+                            Next period may start from{' '}
+                            {format(
+                              addDays(
+                                dateAtNoon(selectedOwnerInsights.nextStart),
+                                -selectedOwnerInsights.estimateMarginDays,
+                              ),
+                              'd MMM',
+                            )}{' '}
+                            to{' '}
+                            {format(
+                              addDays(
+                                dateAtNoon(selectedOwnerInsights.nextStart),
+                                selectedOwnerInsights.estimateMarginDays,
+                              ),
+                              'd MMM',
+                            )}
+                          </Text>
+                          <Text style={styles.cycleForecastBody}>
+                            Based on {selectedOwnerInsights.intervals.length}{' '}
+                            previous{' '}
+                            {selectedOwnerInsights.intervals.length === 1
+                              ? 'cycle'
+                              : 'cycles'}
+                            ; the typical interval is{' '}
+                            {selectedOwnerInsights.averageCycleDays} days
+                            between starts.
+                          </Text>
+                        </>
+                      ) : selectedOwnerInsights.nextStart ? (
+                        <Text style={styles.cycleForecastBody}>
+                          The estimated start window has passed. Log the next
+                          start when it happens to refresh predictions.
+                        </Text>
+                      ) : (
+                        <Text style={styles.cycleForecastBody}>
+                          {selectedOwnerPeriods.length
+                            ? 'Log the next period start to learn the time between starts.'
+                            : 'Log period starts and ends to build a personal timeline.'}
+                        </Text>
+                      )}
+                      {selectedOwnerInsights.averagePeriodDays && (
+                        <Text style={styles.cycleForecastBody}>
+                          Past logged periods usually lasted about{' '}
+                          {selectedOwnerInsights.averagePeriodDays} days.
+                        </Text>
+                      )}
+                      {currentCyclePhase && (
+                        <Text style={styles.cycleForecastPhase}>
+                          Today: cycle day {currentCyclePhase.day} -{' '}
+                          {currentCyclePhase.phase}
+                        </Text>
+                      )}
+                      <Text style={styles.cycleForecastNote}>
+                        Estimates use this person's logged dates and can vary
+                        from month to month. Not for medical or contraception
+                        guidance.
+                      </Text>
+                    </View>
                   </View>
-                </View>}
-                {canManageSelectedCycle && <TouchableOpacity style={styles.logPeriodButton} onPress={() => openCycleDatePicker('start')}>
-                  <Ionicons name="calendar-outline" size={17} color="#fffdfa" />
-                  <Text style={styles.logPeriodText}>{editingPeriodId ? 'Edit start date and time' : 'Log period start'}</Text>
-                </TouchableOpacity>}
+                )}
+                {canManageSelectedCycle && (
+                  <TouchableOpacity
+                    style={styles.logPeriodButton}
+                    onPress={() => openCycleDatePicker('start')}
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={17}
+                      color="#fffdfa"
+                    />
+                    <Text style={styles.logPeriodText}>
+                      {editingPeriodId
+                        ? 'Edit start date and time'
+                        : 'Log period start'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 {activePeriod && canManageSelectedCycle && (
                   <TouchableOpacity
                     style={styles.endPeriodButton}
@@ -1740,89 +1957,409 @@ const TogetherScreen = ({
                 )}
                 <View style={styles.cycleHistory}>
                   <Text style={styles.cycleHistoryTitle}>Cycle history</Text>
-                  <Text style={styles.cycleHistorySubtitle}>Choose a month, then open a cycle to explore its phases and gentle care ideas.</Text>
-                  {cycleMonthGroups.filter(([, rows]) => rows.some(row => row.user_id === periodOwnerId)).map(([month, rows]) => {
-                    const monthRows = rows.filter(row => row.user_id === periodOwnerId);
-                    return <View key={month} style={styles.cycleMonthGroup}>
-                      <TouchableOpacity style={styles.cycleMonthButton} onPress={() => setExpandedCycleMonth(current => current === month ? '' : month)}>
-                        <View><Text style={styles.cycleMonthTitle}>{format(dateAtNoon(`${month}-01`), 'MMMM yyyy')}</Text><Text style={styles.cycleMonthCount}>{monthRows.length} {monthRows.length === 1 ? 'period log' : 'period logs'}</Text></View>
-                        <Ionicons name={expandedCycleMonth === month ? 'chevron-up' : 'chevron-down'} size={19} color="#78927d" />
-                      </TouchableOpacity>
-                      {expandedCycleMonth === month && monthRows.map(period => {
-                        const nextRow = selectedOwnerPeriods.find(row => row.period_start > period.period_start);
-                        const startDate = period.period_start_at ? format(new Date(period.period_start_at), 'yyyy-MM-dd') : period.period_start;
-                        const actualEndDate = period.period_end_at ? format(new Date(period.period_end_at), 'yyyy-MM-dd') : period.period_end;
-                        const estimatedEndDate = actualEndDate || (selectedOwnerInsights.averagePeriodDays ? format(addDays(dateAtNoon(startDate), selectedOwnerInsights.averagePeriodDays - 1), 'yyyy-MM-dd') : null);
-                        const nextStartDate = nextRow
-                          ? nextRow.period_start_at ? format(new Date(nextRow.period_start_at), 'yyyy-MM-dd') : nextRow.period_start
-                          : selectedOwnerInsights.averageCycleDays ? format(addDays(dateAtNoon(startDate), selectedOwnerInsights.averageCycleDays), 'yyyy-MM-dd') : null;
-                        const actualCycleDays = nextRow ? differenceInCalendarDays(dateAtNoon(nextRow.period_start), dateAtNoon(period.period_start)) : selectedOwnerInsights.averageCycleDays;
-                        const currentInfo = period.id === latestSelectedPeriod?.id
-                          ? cyclePhaseForDate(startDate, activePeriod?.id === period.id ? format(new Date(), 'yyyy-MM-dd') : estimatedEndDate, selectedOwnerInsights.nextStart, format(new Date(), 'yyyy-MM-dd'))
-                          : null;
-                        const currentPhaseIndex = currentInfo ? ['Period', 'Follicular estimate', 'Ovulation window estimate', 'Luteal estimate'].indexOf(currentInfo.phase) : -1;
-                        const isExpanded = expandedPeriodId === period.id;
-                        const recordedDays = actualEndDate ? differenceInCalendarDays(dateAtNoon(actualEndDate), dateAtNoon(startDate)) + 1 : null;
-                        const ovulationWindowStart = nextStartDate ? format(addDays(dateAtNoon(nextStartDate), -16), 'yyyy-MM-dd') : null;
-                        const ovulationWindowEnd = nextStartDate ? format(addDays(dateAtNoon(nextStartDate), -10), 'yyyy-MM-dd') : null;
-                        const phases = [
-                          { name: 'Period', days: actualEndDate ? cycleDateRange(startDate, actualEndDate) : estimatedEndDate ? `${cycleDateRange(startDate, estimatedEndDate)} - estimated` : 'Log an end date to complete this entry', copy: 'The logged start and end dates define this phase. Comfort needs can differ each cycle.' },
-                          { name: 'Follicular estimate', days: estimatedEndDate && ovulationWindowStart ? cycleDateRange(format(addDays(dateAtNoon(estimatedEndDate), 1), 'yyyy-MM-dd'), format(addDays(dateAtNoon(ovulationWindowStart), -1), 'yyyy-MM-dd')) : 'After the period ends', copy: 'This phase is estimated from the logged period and the predicted next start.' },
-                          { name: 'Possible ovulation window', days: ovulationWindowStart && ovulationWindowEnd ? cycleDateRange(ovulationWindowStart, ovulationWindowEnd) : 'Needs another logged start', copy: 'A broad calendar estimate based on the next period prediction, not a confirmed ovulation date.' },
-                          { name: 'Luteal estimate', days: ovulationWindowEnd && nextStartDate ? cycleDateRange(format(addDays(dateAtNoon(ovulationWindowEnd), 1), 'yyyy-MM-dd'), format(addDays(dateAtNoon(nextStartDate), -1), 'yyyy-MM-dd')) : 'After the estimated ovulation window', copy: 'Experiences vary. Use the estimate as a conversation prompt, not a rule about mood or energy.' },
-                        ];
-                        return <View key={period.id} style={styles.cycleEntryWrap}>
-                          <TouchableOpacity style={styles.cycleEntry} onPress={() => setExpandedPeriodId(current => current === period.id ? null : period.id)}>
-                            <View style={styles.cycleEntryIcon}><Ionicons name="heart-outline" size={17} color="#a65f65" /></View>
-                            <View style={styles.rowCopy}>
-                              <Text style={styles.cycleEntryTitle}>Period: {cycleDateRange(startDate, actualEndDate)}</Text>
-                              <Text style={styles.rowSubtitle}>{actualCycleDays ? nextRow ? `${actualCycleDays}-day cycle; next start ${format(dateAtNoon(nextStartDate!), 'd MMM')}` : `Estimated ${actualCycleDays}-day cycle` : 'Log another period start to learn cycle timing'}</Text>
-                              <Text style={styles.rowSubtitle}>{actualEndDate ? `${recordedDays} period days logged` : estimatedEndDate ? `Period in progress; likely ends around ${format(dateAtNoon(estimatedEndDate), 'd MMM')}` : 'Period in progress; add an end date when it finishes.'}</Text>
-                              {currentInfo && <Text style={styles.phaseLabel}>Today: day {currentInfo.day} - {currentInfo.phase}</Text>}
+                  <Text style={styles.cycleHistorySubtitle}>
+                    Choose a month, then open a cycle to explore its phases and
+                    gentle care ideas.
+                  </Text>
+                  {cycleMonthGroups
+                    .filter(([, rows]) =>
+                      rows.some(row => row.user_id === periodOwnerId),
+                    )
+                    .map(([month, rows]) => {
+                      const monthRows = rows.filter(
+                        row => row.user_id === periodOwnerId,
+                      );
+                      return (
+                        <View key={month} style={styles.cycleMonthGroup}>
+                          <TouchableOpacity
+                            style={styles.cycleMonthButton}
+                            onPress={() =>
+                              setExpandedCycleMonth(current =>
+                                current === month ? '' : month,
+                              )
+                            }
+                          >
+                            <View>
+                              <Text style={styles.cycleMonthTitle}>
+                                {format(dateAtNoon(`${month}-01`), 'MMMM yyyy')}
+                              </Text>
+                              <Text style={styles.cycleMonthCount}>
+                                {monthRows.length}{' '}
+                                {monthRows.length === 1
+                                  ? 'period log'
+                                  : 'period logs'}
+                              </Text>
                             </View>
-                            <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color="#78927d" />
+                            <Ionicons
+                              name={
+                                expandedCycleMonth === month
+                                  ? 'chevron-up'
+                                  : 'chevron-down'
+                              }
+                              size={19}
+                              color="#78927d"
+                            />
                           </TouchableOpacity>
-                          {isExpanded && <View style={styles.cycleDetails}>
-                            <View style={styles.phaseTrack}>{phases.map((phase, index) => <View key={phase.name} style={[styles.phaseSegment, index === currentPhaseIndex && styles.phaseSegmentActive]} />)}</View>
-                            {phases.map((phase, index) => <View key={phase.name} style={styles.phaseDetailRow}>
-                              <View style={[styles.phaseBullet, index === currentPhaseIndex && styles.phaseBulletActive]} />
-                              <View style={styles.rowCopy}><Text style={styles.phaseDetailTitle}>{phase.name} <Text style={styles.phaseDetailDays}> - {phase.days}</Text></Text><Text style={styles.phaseDetailCopy}>{phase.copy}</Text></View>
-                            </View>)}
-                            <View style={styles.careCard}><Ionicons name="sparkles-outline" size={17} color="#a65f65" /><Text style={styles.careCardText}>A thoughtful check-in: "What would feel supportive today?" Mood and energy vary from person to person.</Text></View>
-                            {(period.user_id === user?.id || partnerSharesPeriods) && <>
-                              <TouchableOpacity style={styles.editCycleButton} onPress={() => openCycleDatePicker('start', period)}><Text style={styles.linkText}>Edit start date and time</Text></TouchableOpacity>
-                              {!!period.period_end && <TouchableOpacity style={styles.editCycleButton} onPress={() => openCycleDatePicker('end', period)}><Text style={styles.linkText}>Edit end date and time</Text></TouchableOpacity>}
-                            </>}
-                          </View>}
-                        </View>;
-                      })}
-                    </View>;
-                  })}
-                  {!cycleMonthGroups.some(([, rows]) => rows.some(row => row.user_id === periodOwnerId)) && <Text style={styles.emptyCycleHistory}>No cycles recorded yet. Add a start date to begin a timeline.</Text>}
+                          {expandedCycleMonth === month &&
+                            monthRows.map(period => {
+                              const nextRow = selectedOwnerPeriods.find(
+                                row => row.period_start > period.period_start,
+                              );
+                              const startDate = period.period_start_at
+                                ? format(
+                                    new Date(period.period_start_at),
+                                    'yyyy-MM-dd',
+                                  )
+                                : period.period_start;
+                              const actualEndDate = period.period_end_at
+                                ? format(
+                                    new Date(period.period_end_at),
+                                    'yyyy-MM-dd',
+                                  )
+                                : period.period_end;
+                              const estimatedEndDate =
+                                actualEndDate ||
+                                (selectedOwnerInsights.averagePeriodDays
+                                  ? format(
+                                      addDays(
+                                        dateAtNoon(startDate),
+                                        selectedOwnerInsights.averagePeriodDays -
+                                          1,
+                                      ),
+                                      'yyyy-MM-dd',
+                                    )
+                                  : null);
+                              const nextStartDate = nextRow
+                                ? nextRow.period_start_at
+                                  ? format(
+                                      new Date(nextRow.period_start_at),
+                                      'yyyy-MM-dd',
+                                    )
+                                  : nextRow.period_start
+                                : selectedOwnerInsights.averageCycleDays
+                                ? format(
+                                    addDays(
+                                      dateAtNoon(startDate),
+                                      selectedOwnerInsights.averageCycleDays,
+                                    ),
+                                    'yyyy-MM-dd',
+                                  )
+                                : null;
+                              const actualCycleDays = nextRow
+                                ? differenceInCalendarDays(
+                                    dateAtNoon(nextRow.period_start),
+                                    dateAtNoon(period.period_start),
+                                  )
+                                : selectedOwnerInsights.averageCycleDays;
+                              const currentInfo =
+                                period.id === latestSelectedPeriod?.id
+                                  ? cyclePhaseForDate(
+                                      startDate,
+                                      activePeriod?.id === period.id
+                                        ? format(new Date(), 'yyyy-MM-dd')
+                                        : estimatedEndDate,
+                                      selectedOwnerInsights.nextStart,
+                                      format(new Date(), 'yyyy-MM-dd'),
+                                    )
+                                  : null;
+                              const currentPhaseIndex = currentInfo
+                                ? [
+                                    'Period',
+                                    'Follicular estimate',
+                                    'Ovulation window estimate',
+                                    'Luteal estimate',
+                                  ].indexOf(currentInfo.phase)
+                                : -1;
+                              const isExpanded = expandedPeriodId === period.id;
+                              const recordedDays = actualEndDate
+                                ? differenceInCalendarDays(
+                                    dateAtNoon(actualEndDate),
+                                    dateAtNoon(startDate),
+                                  ) + 1
+                                : null;
+                              const ovulationWindowStart = nextStartDate
+                                ? format(
+                                    addDays(dateAtNoon(nextStartDate), -16),
+                                    'yyyy-MM-dd',
+                                  )
+                                : null;
+                              const ovulationWindowEnd = nextStartDate
+                                ? format(
+                                    addDays(dateAtNoon(nextStartDate), -10),
+                                    'yyyy-MM-dd',
+                                  )
+                                : null;
+                              const phases = [
+                                {
+                                  name: 'Period',
+                                  days: actualEndDate
+                                    ? cycleDateRange(startDate, actualEndDate)
+                                    : estimatedEndDate
+                                    ? `${cycleDateRange(
+                                        startDate,
+                                        estimatedEndDate,
+                                      )} - estimated`
+                                    : 'Log an end date to complete this entry',
+                                  copy: 'The logged start and end dates define this phase. Comfort needs can differ each cycle.',
+                                },
+                                {
+                                  name: 'Follicular estimate',
+                                  days:
+                                    estimatedEndDate && ovulationWindowStart
+                                      ? cycleDateRange(
+                                          format(
+                                            addDays(
+                                              dateAtNoon(estimatedEndDate),
+                                              1,
+                                            ),
+                                            'yyyy-MM-dd',
+                                          ),
+                                          format(
+                                            addDays(
+                                              dateAtNoon(ovulationWindowStart),
+                                              -1,
+                                            ),
+                                            'yyyy-MM-dd',
+                                          ),
+                                        )
+                                      : 'After the period ends',
+                                  copy: 'This phase is estimated from the logged period and the predicted next start.',
+                                },
+                                {
+                                  name: 'Possible ovulation window',
+                                  days:
+                                    ovulationWindowStart && ovulationWindowEnd
+                                      ? cycleDateRange(
+                                          ovulationWindowStart,
+                                          ovulationWindowEnd,
+                                        )
+                                      : 'Needs another logged start',
+                                  copy: 'A broad calendar estimate based on the next period prediction, not a confirmed ovulation date.',
+                                },
+                                {
+                                  name: 'Luteal estimate',
+                                  days:
+                                    ovulationWindowEnd && nextStartDate
+                                      ? cycleDateRange(
+                                          format(
+                                            addDays(
+                                              dateAtNoon(ovulationWindowEnd),
+                                              1,
+                                            ),
+                                            'yyyy-MM-dd',
+                                          ),
+                                          format(
+                                            addDays(
+                                              dateAtNoon(nextStartDate),
+                                              -1,
+                                            ),
+                                            'yyyy-MM-dd',
+                                          ),
+                                        )
+                                      : 'After the estimated ovulation window',
+                                  copy: 'Experiences vary. Use the estimate as a conversation prompt, not a rule about mood or energy.',
+                                },
+                              ];
+                              return (
+                                <View
+                                  key={period.id}
+                                  style={styles.cycleEntryWrap}
+                                >
+                                  <TouchableOpacity
+                                    style={styles.cycleEntry}
+                                    onPress={() =>
+                                      setExpandedPeriodId(current =>
+                                        current === period.id
+                                          ? null
+                                          : period.id,
+                                      )
+                                    }
+                                  >
+                                    <View style={styles.cycleEntryIcon}>
+                                      <Ionicons
+                                        name="heart-outline"
+                                        size={17}
+                                        color="#a65f65"
+                                      />
+                                    </View>
+                                    <View style={styles.rowCopy}>
+                                      <Text style={styles.cycleEntryTitle}>
+                                        Period:{' '}
+                                        {cycleDateRange(
+                                          startDate,
+                                          actualEndDate,
+                                        )}
+                                      </Text>
+                                      <Text style={styles.rowSubtitle}>
+                                        {actualCycleDays
+                                          ? nextRow
+                                            ? `${actualCycleDays}-day cycle; next start ${format(
+                                                dateAtNoon(nextStartDate!),
+                                                'd MMM',
+                                              )}`
+                                            : `Estimated ${actualCycleDays}-day cycle`
+                                          : 'Log another period start to learn cycle timing'}
+                                      </Text>
+                                      <Text style={styles.rowSubtitle}>
+                                        {actualEndDate
+                                          ? `${recordedDays} period days logged`
+                                          : estimatedEndDate
+                                          ? `Period in progress; likely ends around ${format(
+                                              dateAtNoon(estimatedEndDate),
+                                              'd MMM',
+                                            )}`
+                                          : 'Period in progress; add an end date when it finishes.'}
+                                      </Text>
+                                      {currentInfo && (
+                                        <Text style={styles.phaseLabel}>
+                                          Today: day {currentInfo.day} -{' '}
+                                          {currentInfo.phase}
+                                        </Text>
+                                      )}
+                                    </View>
+                                    <Ionicons
+                                      name={
+                                        isExpanded
+                                          ? 'chevron-up'
+                                          : 'chevron-down'
+                                      }
+                                      size={18}
+                                      color="#78927d"
+                                    />
+                                  </TouchableOpacity>
+                                  {isExpanded && (
+                                    <View style={styles.cycleDetails}>
+                                      <View style={styles.phaseTrack}>
+                                        {phases.map((phase, index) => (
+                                          <View
+                                            key={phase.name}
+                                            style={[
+                                              styles.phaseSegment,
+                                              index === currentPhaseIndex &&
+                                                styles.phaseSegmentActive,
+                                            ]}
+                                          />
+                                        ))}
+                                      </View>
+                                      {phases.map((phase, index) => (
+                                        <View
+                                          key={phase.name}
+                                          style={styles.phaseDetailRow}
+                                        >
+                                          <View
+                                            style={[
+                                              styles.phaseBullet,
+                                              index === currentPhaseIndex &&
+                                                styles.phaseBulletActive,
+                                            ]}
+                                          />
+                                          <View style={styles.rowCopy}>
+                                            <Text
+                                              style={styles.phaseDetailTitle}
+                                            >
+                                              {phase.name}{' '}
+                                              <Text
+                                                style={styles.phaseDetailDays}
+                                              >
+                                                {' '}
+                                                - {phase.days}
+                                              </Text>
+                                            </Text>
+                                            <Text
+                                              style={styles.phaseDetailCopy}
+                                            >
+                                              {phase.copy}
+                                            </Text>
+                                          </View>
+                                        </View>
+                                      ))}
+                                      <View style={styles.careCard}>
+                                        <Ionicons
+                                          name="sparkles-outline"
+                                          size={17}
+                                          color="#a65f65"
+                                        />
+                                        <Text style={styles.careCardText}>
+                                          A thoughtful check-in: "What would
+                                          feel supportive today?" Mood and
+                                          energy vary from person to person.
+                                        </Text>
+                                      </View>
+                                      {(period.user_id === user?.id ||
+                                        partnerSharesPeriods) && (
+                                        <>
+                                          <TouchableOpacity
+                                            style={styles.editCycleButton}
+                                            onPress={() =>
+                                              openCycleDatePicker(
+                                                'start',
+                                                period,
+                                              )
+                                            }
+                                          >
+                                            <Text style={styles.linkText}>
+                                              Edit start date and time
+                                            </Text>
+                                          </TouchableOpacity>
+                                          {!!period.period_end && (
+                                            <TouchableOpacity
+                                              style={styles.editCycleButton}
+                                              onPress={() =>
+                                                openCycleDatePicker(
+                                                  'end',
+                                                  period,
+                                                )
+                                              }
+                                            >
+                                              <Text style={styles.linkText}>
+                                                Edit end date and time
+                                              </Text>
+                                            </TouchableOpacity>
+                                          )}
+                                        </>
+                                      )}
+                                    </View>
+                                  )}
+                                </View>
+                              );
+                            })}
+                        </View>
+                      );
+                    })}
+                  {!cycleMonthGroups.some(([, rows]) =>
+                    rows.some(row => row.user_id === periodOwnerId),
+                  ) && (
+                    <Text style={styles.emptyCycleHistory}>
+                      No cycles recorded yet. Add a start date to begin a
+                      timeline.
+                    </Text>
+                  )}
                 </View>
-                {tracksMyPeriods && <View style={styles.shareRow}>
-                  <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>
-                      Let my partner see and edit my dates
-                    </Text>
-                    <Text style={styles.rowSubtitle}>
-                      {sharePeriods
-                        ? 'Your partner can view and update your cycle dates.'
-                        : 'Your dates are private until you enable sharing.'}
-                    </Text>
+                {tracksMyPeriods && (
+                  <View style={styles.shareRow}>
+                    <View style={styles.rowCopy}>
+                      <Text style={styles.rowTitle}>
+                        Let my partner see and edit my dates
+                      </Text>
+                      <Text style={styles.rowSubtitle}>
+                        {sharePeriods
+                          ? 'Your partner can view and update your cycle dates.'
+                          : 'Your dates are private until you enable sharing.'}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.switch, sharePeriods && styles.switchOn]}
+                      onPress={() => void setPeriodSharing(!sharePeriods)}
+                    >
+                      <View
+                        style={[
+                          styles.switchThumb,
+                          sharePeriods && styles.switchThumbOn,
+                        ]}
+                      />
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    style={[styles.switch, sharePeriods && styles.switchOn]}
-                    onPress={() => void setPeriodSharing(!sharePeriods)}
-                  >
-                    <View
-                      style={[
-                        styles.switchThumb,
-                        sharePeriods && styles.switchThumbOn,
-                      ]}
-                    />
-                  </TouchableOpacity>
-                </View>}
+                )}
                 <Text style={styles.privacyHint}>
                   Cycle phases are rough calendar estimates, not medical
                   guidance or a fertility prediction.
@@ -1875,7 +2412,7 @@ const TogetherScreen = ({
                       <View style={styles.rowCopy}>
                         <Text style={styles.rowTitle}>{event.title}</Text>
                         <Text style={styles.rowSubtitle}>
-                          {eventDateLabel(event.starts_at)} Â·{' '}
+                          {eventDateLabel(event.starts_at)}·{' '}
                           {event.event_kind === 'work'
                             ? 'Work schedule'
                             : event.event_kind}
@@ -1904,14 +2441,14 @@ const TogetherScreen = ({
 
               <SectionHead
                 icon="sparkles-outline"
-                title="A future youâ€™re building"
+                title="A future you're building"
                 subtitle="Keep the shared hopes visible and make them actionable."
                 action="Add a hope"
                 onAction={() => openModal('goal')}
               />
               <View style={styles.panel}>
                 {visibleGoals.length === 0 ? (
-                  <EmptyLine text="Add a shared goal, from a visit to the life youâ€™re planning." />
+                  <EmptyLine text="Add a shared goal, from a visit to the life you're planning." />
                 ) : (
                   visibleGoals.map(goal => (
                     <TouchableOpacity
@@ -1965,7 +2502,7 @@ const TogetherScreen = ({
               <View style={styles.panel}>
                 {notes.length === 0 ? (
                   <View style={styles.noteStarterWrap}>
-                    <EmptyLine text="A shared notebook for the practical stuff youâ€™re carrying together." />
+                    <EmptyLine text="A shared notebook for the practical stuff you're carrying together." />
                     <TouchableOpacity
                       style={styles.noteStarter}
                       onPress={() =>
@@ -2009,7 +2546,7 @@ const TogetherScreen = ({
                       <View style={styles.rowCopy}>
                         <Text style={styles.rowTitle}>Document checklist</Text>
                         <Text style={styles.rowSubtitle}>
-                          Track what you have and whatâ€™s next
+                          Track what you have and what's next
                         </Text>
                       </View>
                       <Ionicons name="add" size={18} color="#a65f65" />
@@ -2328,7 +2865,7 @@ const TogetherScreen = ({
                       value={details}
                       onChangeText={setDetails}
                       maxLength={180}
-                      placeholder="Whatâ€™s on your mind?"
+                      placeholder="What's on your mind?"
                       placeholderTextColor="#a0aaa4"
                       style={styles.formInput}
                     />
@@ -2399,7 +2936,7 @@ const TogetherScreen = ({
                         multiline
                         placeholder={
                           modal === 'note'
-                            ? 'Write details, steps, or anything you want to rememberâ€¦'
+                            ? 'Write details, steps, or anything you want to remember!'
                             : modal === 'goal'
                             ? 'Add a little context (optional)'
                             : 'Details (optional)'
@@ -2521,28 +3058,99 @@ const TogetherScreen = ({
           </View>
         </KeyboardAvoidingView>
       </Modal>
-      <Modal visible={cycleDatePickerKind !== null} transparent animationType="slide" onRequestClose={() => setCycleDatePickerKind(null)} statusBarTranslucent>
-        <KeyboardAvoidingView style={styles.keyboardAvoid} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Modal
+        visible={cycleDatePickerKind !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCycleDatePickerKind(null)}
+        statusBarTranslucent
+      >
+        <KeyboardAvoidingView
+          style={styles.keyboardAvoid}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalBackdrop}>
             <View style={styles.cyclePickerSheet}>
               <View style={styles.formHeading}>
-                <View><Text style={styles.formTitle}>{cycleDatePickerKind === 'end' ? 'When did the period end?' : editingPeriodId ? 'Edit period start' : 'When did the period start?'}</Text><Text style={styles.formSubtitle}>Choose a date and enter the time in {periodOwnerId === user?.id ? myTimeZone : partnerTimeZone}.</Text></View>
-                <TouchableOpacity onPress={() => setCycleDatePickerKind(null)}><Ionicons name="close" size={23} color="#819087" /></TouchableOpacity>
+                <View>
+                  <Text style={styles.formTitle}>
+                    {cycleDatePickerKind === 'end'
+                      ? 'When did the period end?'
+                      : editingPeriodId
+                      ? 'Edit period start'
+                      : 'When did the period start?'}
+                  </Text>
+                  <Text style={styles.formSubtitle}>
+                    Choose a date and enter the time in{' '}
+                    {periodOwnerId === user?.id ? myTimeZone : partnerTimeZone}.
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => setCycleDatePickerKind(null)}>
+                  <Ionicons name="close" size={23} color="#819087" />
+                </TouchableOpacity>
               </View>
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              <Calendar
-                key={`${cycleDatePickerKind}-${periodDateText.slice(0, 7)}`}
-                current={periodDateText}
-                markedDates={{ ...cycleMarks, [periodDateText]: { ...(cycleMarks[periodDateText] || {}), selected: true, selectedColor: '#557b69' } }}
-                onDayPress={day => { setPeriodDateText(day.dateString); setSelectedCycleDate(day.dateString); }}
-                enableSwipeMonths
-                theme={{ backgroundColor: '#fffdfa', calendarBackground: '#fffdfa', textSectionTitleColor: '#829087', dayTextColor: '#4d5d55', monthTextColor: '#395c57', arrowColor: '#a65f65', todayTextColor: '#a65f65', selectedDayBackgroundColor: '#557b69', selectedDayTextColor: '#fffdfa', textDayFontWeight: '600', textMonthFontWeight: '800' }}
-              />
-              <Text style={styles.inputLabel}>Time · {periodOwnerId === user?.id ? myTimeZone : partnerTimeZone}</Text>
-              <TextInput value={periodTimeText} onChangeText={setPeriodTimeText} placeholder="HH:MM" keyboardType="numbers-and-punctuation" placeholderTextColor="#a0aaa4" style={[styles.formInput, styles.timeInput]} />
-              <TouchableOpacity style={styles.saveButton} onPress={() => cycleDatePickerKind === 'end' ? void endPeriod() : void logPeriod()}>
-                <Text style={styles.saveButtonText}>{cycleDatePickerKind === 'end' ? 'Save period end' : editingPeriodId ? 'Save period start' : 'Save period start'}</Text>
-              </TouchableOpacity>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                <Calendar
+                  key={`${cycleDatePickerKind}-${periodDateText.slice(0, 7)}`}
+                  current={periodDateText}
+                  markedDates={{
+                    ...cycleMarks,
+                    [periodDateText]: {
+                      ...(cycleMarks[periodDateText] || {}),
+                      selected: true,
+                      selectedColor: '#557b69',
+                    },
+                  }}
+                  onDayPress={day => {
+                    setPeriodDateText(day.dateString);
+                    setSelectedCycleDate(day.dateString);
+                  }}
+                  enableSwipeMonths
+                  theme={{
+                    backgroundColor: '#fffdfa',
+                    calendarBackground: '#fffdfa',
+                    textSectionTitleColor: '#829087',
+                    dayTextColor: '#4d5d55',
+                    monthTextColor: '#395c57',
+                    arrowColor: '#a65f65',
+                    todayTextColor: '#a65f65',
+                    selectedDayBackgroundColor: '#557b69',
+                    selectedDayTextColor: '#fffdfa',
+                    textDayFontWeight: '600',
+                    textMonthFontWeight: '800',
+                  }}
+                />
+                <Text style={styles.inputLabel}>
+                  Time ·{' '}
+                  {periodOwnerId === user?.id ? myTimeZone : partnerTimeZone}
+                </Text>
+                <TextInput
+                  value={periodTimeText}
+                  onChangeText={setPeriodTimeText}
+                  placeholder="HH:MM"
+                  keyboardType="numbers-and-punctuation"
+                  placeholderTextColor="#a0aaa4"
+                  style={[styles.formInput, styles.timeInput]}
+                />
+                <TouchableOpacity
+                  style={styles.saveButton}
+                  onPress={() =>
+                    cycleDatePickerKind === 'end'
+                      ? void endPeriod()
+                      : void logPeriod()
+                  }
+                >
+                  <Text style={styles.saveButtonText}>
+                    {cycleDatePickerKind === 'end'
+                      ? 'Save period end'
+                      : editingPeriodId
+                      ? 'Save period start'
+                      : 'Save period start'}
+                  </Text>
+                </TouchableOpacity>
               </ScrollView>
             </View>
           </View>
@@ -2573,7 +3181,7 @@ const TogetherScreen = ({
               <Text style={styles.snapViewerName}>
                 {openSnap.user_id === user?.id
                   ? 'Your moment'
-                  : `${partner?.name || 'Partner'}â€™s moment`}
+                  : `${partner?.name || 'Partner'}'s moment`}
               </Text>
               <Text style={styles.snapViewerText}>{openSnap.status_text}</Text>
               <Text style={styles.snapViewerExpiry}>
@@ -2671,9 +3279,31 @@ const styles = StyleSheet.create({
   },
   spaceHub: { paddingHorizontal: 19, paddingTop: 21 },
   hubHeading: { color: '#4a413a', fontSize: 18, fontWeight: '800' },
-  hubSubtitle: { color: '#82766d', fontSize: 12, lineHeight: 18, marginTop: 4, marginBottom: 10 },
-  hubCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdfa', borderWidth: 1, borderColor: '#eee4d9', borderRadius: 16, padding: 13, marginTop: 9, gap: 11 },
-  hubIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  hubSubtitle: {
+    color: '#82766d',
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  hubCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fffdfa',
+    borderWidth: 1,
+    borderColor: '#eee4d9',
+    borderRadius: 16,
+    padding: 13,
+    marginTop: 9,
+    gap: 11,
+  },
+  hubIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3029,37 +3659,151 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   periodHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cycleForecastCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 13, padding: 13, borderRadius: 16, backgroundColor: '#f8efed', borderWidth: 1, borderColor: '#efdfdd' },
-  cycleForecastIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#fffdfa', alignItems: 'center', justifyContent: 'center' },
+  cycleForecastCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 13,
+    padding: 13,
+    borderRadius: 16,
+    backgroundColor: '#f8efed',
+    borderWidth: 1,
+    borderColor: '#efdfdd',
+  },
+  cycleForecastIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: '#fffdfa',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cycleForecastCopy: { flex: 1 },
-   cycleForecastTitle: { color: '#4a413a', fontSize: 13, fontWeight: '800' },
-   cycleForecastDate: { color: '#a65f65', fontSize: 12, fontWeight: '800', marginTop: 7 },
-   cycleForecastBody: { color: '#82766d', fontSize: 10, lineHeight: 15, marginTop: 5 },
-   cycleForecastPhase: { color: '#5d7666', fontSize: 10, fontWeight: '700', marginTop: 6 },
-   cycleForecastNote: { color: '#9b9085', fontSize: 9, lineHeight: 14, marginTop: 7 },
-  cyclePickerSheet: { maxHeight: '92%', backgroundColor: '#fffdfa', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 30 },
-  cycleHistory: { marginTop: 18, padding: 13, borderRadius: 17, backgroundColor: '#fbf8f3', borderWidth: 1, borderColor: '#eee7df' },
+  cycleForecastTitle: { color: '#4a413a', fontSize: 13, fontWeight: '800' },
+  cycleForecastDate: {
+    color: '#a65f65',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 7,
+  },
+  cycleForecastBody: {
+    color: '#82766d',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+  cycleForecastPhase: {
+    color: '#5d7666',
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 6,
+  },
+  cycleForecastNote: {
+    color: '#9b9085',
+    fontSize: 9,
+    lineHeight: 14,
+    marginTop: 7,
+  },
+  cyclePickerSheet: {
+    maxHeight: '92%',
+    backgroundColor: '#fffdfa',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 20,
+    paddingBottom: 30,
+  },
+  cycleHistory: {
+    marginTop: 18,
+    padding: 13,
+    borderRadius: 17,
+    backgroundColor: '#fbf8f3',
+    borderWidth: 1,
+    borderColor: '#eee7df',
+  },
   cycleHistoryTitle: { color: '#4a413a', fontSize: 15, fontWeight: '800' },
-  cycleHistorySubtitle: { color: '#82766d', fontSize: 10, lineHeight: 15, marginTop: 4, marginBottom: 10 },
-  cycleMonthGroup: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#e5ddd5' },
-  cycleMonthButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cycleHistorySubtitle: {
+    color: '#82766d',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  cycleMonthGroup: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e5ddd5',
+  },
+  cycleMonthButton: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   cycleMonthTitle: { color: '#4a413a', fontSize: 13, fontWeight: '800' },
   cycleMonthCount: { color: '#8b8076', fontSize: 10, marginTop: 2 },
-  cycleEntryWrap: { marginBottom: 9, backgroundColor: '#fffdfa', borderRadius: 15, borderWidth: 1, borderColor: '#e9dfd3', overflow: 'hidden' },
-  cycleEntry: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11 },
-  cycleEntryIcon: { width: 35, height: 35, borderRadius: 12, backgroundColor: '#f8e9e8', alignItems: 'center', justifyContent: 'center' },
+  cycleEntryWrap: {
+    marginBottom: 9,
+    backgroundColor: '#fffdfa',
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#e9dfd3',
+    overflow: 'hidden',
+  },
+  cycleEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 11,
+  },
+  cycleEntryIcon: {
+    width: 35,
+    height: 35,
+    borderRadius: 12,
+    backgroundColor: '#f8e9e8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cycleEntryTitle: { color: '#4a413a', fontSize: 12, fontWeight: '800' },
   cycleDetails: { paddingHorizontal: 13, paddingBottom: 13 },
-  phaseDetailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, paddingTop: 11 },
-  phaseBullet: { width: 8, height: 8, borderRadius: 4, marginTop: 4, backgroundColor: '#b39abe' },
+  phaseDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 9,
+    paddingTop: 11,
+  },
+  phaseBullet: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginTop: 4,
+    backgroundColor: '#b39abe',
+  },
   phaseBulletActive: { backgroundColor: '#bd6971' },
   phaseDetailTitle: { color: '#4a413a', fontSize: 11, fontWeight: '800' },
   phaseDetailDays: { color: '#887d73', fontWeight: '500' },
-  phaseDetailCopy: { color: '#82766d', fontSize: 10, lineHeight: 15, marginTop: 2 },
-  careCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, marginTop: 12, backgroundColor: '#f5ecee', borderRadius: 13 },
+  phaseDetailCopy: {
+    color: '#82766d',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 2,
+  },
+  careCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 11,
+    marginTop: 12,
+    backgroundColor: '#f5ecee',
+    borderRadius: 13,
+  },
   careCardText: { flex: 1, color: '#765d62', fontSize: 10, lineHeight: 15 },
   editCycleButton: { alignSelf: 'flex-start', paddingTop: 8 },
-  emptyCycleHistory: { color: '#82766d', fontSize: 11, lineHeight: 17, paddingVertical: 8 },
+  emptyCycleHistory: {
+    color: '#82766d',
+    fontSize: 11,
+    lineHeight: 17,
+    paddingVertical: 8,
+  },
   phaseLabel: { color: '#829087', fontSize: 10, marginTop: 3 },
   phaseTrack: { flexDirection: 'row', gap: 4, marginTop: 7, marginRight: 14 },
   phaseSegment: {

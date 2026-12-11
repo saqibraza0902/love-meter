@@ -38,7 +38,17 @@ const PaymentScreen = () => {
     try {
       setPurchasing(true);
       const { data, error } = await supabase.functions.invoke("polar-checkout");
-      if (error) throw error;
+      if (error) {
+        let message = error.message || "Checkout could not be created.";
+        const response = (error as any).context;
+        if (response && typeof response.json === "function") {
+          try {
+            const payload = await response.json();
+            if (typeof payload?.error === "string") message = payload.error;
+          } catch { /* Keep the function client's message if there is no JSON response. */ }
+        }
+        throw new Error(message);
+      }
       if (!data?.url || typeof data.url !== "string") throw new Error("Checkout is not configured yet. Please try again later.");
       await Linking.openURL(data.url);
     } catch (error: any) {

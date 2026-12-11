@@ -1,8 +1,7 @@
-import { useToast } from "@/providers/toast-provider";
-import { handleApiError } from "@/utils/handle-api-errors";
-import MaterialIcons from "react-native-vector-icons/MaterialIcons";
-import { useRouter } from "@/navigation/router-compat";
-import React, { useState } from "react";
+import { useRouter } from '@/navigation/router-compat';
+import { useToast } from '@/providers/toast-provider';
+import { handleApiError } from '@/utils/handle-api-errors';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -13,12 +12,13 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
-import { supabase } from "../utils/supabase";
+} from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { supabase } from '../utils/supabase';
 
 const LoginScreen = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -30,12 +30,15 @@ const LoginScreen = () => {
     Keyboard.dismiss();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      toast("Please enter a valid email address.");
+      toast('Please enter a valid email address.');
       return;
     }
     try {
       setIsLoading(true);
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
       if (error) throw error;
     } catch (error: any) {
       const err = handleApiError(error);
@@ -46,7 +49,10 @@ const LoginScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <Text style={styles.title}>Welcome Back</Text>
       <Text style={styles.subtitle}>Please log in to continue</Text>
 
@@ -72,11 +78,9 @@ const LoginScreen = () => {
             secureTextEntry={!isPasswordVisible}
             placeholderTextColor="#9a8e83"
           />
-          <TouchableOpacity
-            onPress={() => setIsPasswordVisible((prev) => !prev)}
-          >
+          <TouchableOpacity onPress={() => setIsPasswordVisible(prev => !prev)}>
             <MaterialIcons
-              name={isPasswordVisible ? "visibility" : "visibility-off"}
+              name={isPasswordVisible ? 'visibility' : 'visibility-off'}
               size={20}
               color="#9a8e83"
             />
@@ -96,11 +100,11 @@ const LoginScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          onPress={() => router.push("/signup")}
+          onPress={() => router.push('/signup')}
           style={styles.signupContainer}
         >
           <Text style={styles.signupText}>
-            Donâ€™t have an account?{" "}
+            Don't have an account?{' '}
             <Text style={styles.signupLink}>Sign Up</Text>
           </Text>
         </TouchableOpacity>
@@ -114,32 +118,32 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f7f2eb",
+    backgroundColor: '#f7f2eb',
     paddingHorizontal: 30,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
   title: {
     fontSize: 24,
-    fontWeight: "bold",
-    color: "#a65f65",
-    textAlign: "center",
+    fontWeight: 'bold',
+    color: '#a65f65',
+    textAlign: 'center',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: "#4a413a",
-    textAlign: "center",
+    color: '#4a413a',
+    textAlign: 'center',
     marginBottom: 30,
   },
   inputContainer: {
     gap: 20,
   },
   inputWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fffdfa",
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fffdfa',
     borderWidth: 1,
-    borderColor: "#e9dfd3",
+    borderColor: '#e9dfd3',
     paddingHorizontal: 12,
     borderRadius: 12,
     height: 50,
@@ -148,38 +152,38 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: "#4a413a",
+    color: '#4a413a',
   },
   loginButton: {
-    backgroundColor: "#a65f65",
+    backgroundColor: '#a65f65',
     paddingVertical: 15,
     borderRadius: 12,
-    alignItems: "center",
+    alignItems: 'center',
     marginTop: 10,
   },
   loginButtonDisabled: {
-    backgroundColor: "#c8bdb2",
+    backgroundColor: '#c8bdb2',
   },
   loginButtonText: {
-    color: "#fff",
-    fontWeight: "600",
+    color: '#fff',
+    fontWeight: '600',
     fontSize: 16,
   },
   signupContainer: {
     marginTop: 15,
-    alignItems: "center",
+    alignItems: 'center',
   },
   signupText: {
-    color: "#4a413a",
+    color: '#4a413a',
     fontSize: 14,
   },
   signupLink: {
-    color: "#a65f65",
-    fontWeight: "600",
+    color: '#a65f65',
+    fontWeight: '600',
   },
   errorText: {
     marginTop: 10,
-    color: "#ef4444",
-    textAlign: "center",
+    color: '#ef4444',
+    textAlign: 'center',
   },
 });

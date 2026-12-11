@@ -61,7 +61,7 @@ Everyday Together is for a two-person couple. The current schema does not create
 
 ## Relationship coach (AI)
 
-The relationship coach accepts a question and returns a practical response from the configured AI provider. It requires a signed-in person in an active couple and explicit consent from both partners. For each request, the server sends both partners' names/bios, the question, and up to 30 recent shared messages to an OpenAI-compatible endpoint. The app does not save the prompt or answer as a conversation record. Provider-side handling is subject to the provider's retention and processing terms. The coach is positioned as general communication support, not diagnosis or therapy.
+The relationship coach keeps separate, private conversation histories for each signed-in user. Each conversation accepts up to 50 user messages; saved messages remain available when the user returns, while the model receives a bounded recent conversation history on each request. With new, explicit consent from both partners, the server can also send bios, recent couple chat, shared memories, calendar plans, goals, watch/playlist link titles, and quiz decks the user played. Private cycle tracker data and quiz answers are excluded. Both partners can revoke their context consent. Provider-side handling follows the selected provider's retention and processing terms. The coach offers general communication support, not diagnosis or therapy.
 
 ## Profile, settings, and policies
 
@@ -84,7 +84,7 @@ The native app can load RevenueCat monthly/annual packages, purchase a package, 
 | Everyday Together | `shared_*` tables | Active couple members; sketch writes use RPC validation |
 | Cycle tracker | `period_tracker_preferences`, `period_logs` | Owner by default; partner access/edit requires owner sharing consent |
 | Snaps | `shared_daily_snaps`, `shared_daily_streak_days`, `private-media` | Couple-only; snap media/rows expire after 24 hours; streak dates remain |
-| Relationship coach | Edge Function + AI provider | Both partners' consent; up to 30 recent shared messages sent per request |
+| Relationship coach | `ai_coach_conversations`, `ai_coach_messages`, Edge Function + AI provider | Conversations are private to their owner; 50 user messages per conversation; both partners consent to shared context |
 | Subscription | RevenueCat + `entitlements` | Store purchase event reflected through authenticated webhook |
 
 ## Current limitations to communicate accurately

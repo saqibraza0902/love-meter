@@ -99,7 +99,7 @@ Each message is an independent `messages` row with a server-generated UUID. The 
 
 ### AI coach
 
-The client invokes `relationship-coach` with the signed-in JWT and a question. The function verifies the user and active two-person couple, checks that **both** profiles have AI consent, loads profile bios and up to 30 recent couple messages under the user's access context, and sends that context to the configured OpenAI-compatible chat-completions endpoint. The response is returned to the caller and is not stored by this app. This means the supplied provider receives the question and the selected context; provider retention is governed by that provider's terms/configuration.
+The client saves the user's prompt in `ai_coach_messages` under their private `ai_coach_conversations` row, then invokes `relationship-coach` with the signed-in JWT and saved message IDs. RLS exposes each AI conversation only to its owner. A database trigger enforces a 50-user-message cap per conversation. The function verifies the user, active two-person couple, conversation owner, and both partners' explicit expanded-context consent. It loads a bounded history from the private AI chat and samples shared bios, couple messages, memories, plans, goals, shared links, and quiz titles the user played. Private cycle data and quiz answers are excluded. The response is saved as an assistant message with service-role access. Provider retention is governed by the selected provider's terms/configuration.
 
 ### Subscriptions
 
@@ -121,6 +121,7 @@ The complete schema is defined by the SQL migrations; the following is the domai
 | Everyday Together | `shared_statuses`, `shared_calendar_events`, `shared_goals`, `shared_notes`, `shared_links`, `shared_sketchboards` scoped to couple |
 | Cycle tracking | `period_tracker_preferences` per user/couple and `period_logs`; includes opt-in sharing, cycle/period length, tracking preference, and timezone-aware start/end timestamps |
 | Daily snaps | `shared_daily_snaps` for expiring media and `shared_daily_streak_days` for date-only streak history |
+| Private AI coach chats | `ai_coach_conversations` per user and couple; `ai_coach_messages` cascade with each chat |
 
 `find_profile_by_email`, `accept_pairing_request`, `end_active_couple`, quiz creation/submission/results RPCs, sketchboard append/clear RPCs, and access-check helper functions centralize validation/atomic operations. See SQL for signatures and exact constraints.
 
@@ -129,7 +130,7 @@ The complete schema is defined by the SQL migrations; the following is the domai
 - RLS is enabled on application tables. Policies scope profiles, pairing requests, couple data, entitlements, and shared tools to the owner, recipient/sender, or relevant couple participant as appropriate.
 - Active couple membership gates live shared data and private media. Ending a couple revokes active-couple access, even where historical records remain.
 - Period data is private to its owner by default. The owner controls partner visibility; a later migration permits the opted-in partner to add/edit cycle entries. Explain consent clearly because partner edit rights follow sharing consent.
-- AI context is gated server-side on both partners' stored consent. Consent can be revoked by clearing the profile timestamp. Only up to 30 recent messages are selected for each request.
+- AI context is gated server-side on both partners' stored expanded-context consent. Consent can be revoked from the Relationship Guide screen. Private AI chats are owner-only and capped at 50 user messages; the model sees only bounded recent chat history and a limited sample of couple activity.
 - RevenueCat webhook authorization uses a dedicated bearer secret; the webhook and cleanup function use service-role access only on the server.
 - Never put service-role credentials or AI provider credentials in the mobile `.env`. Values in the native app are extractable; Supabase URL/anon key and RevenueCat public SDK keys are expected client configuration, with RLS/webhook controls providing protection.
 - Notes/checklists and chat are ordinary database records and are not end-to-end encrypted. Signed URLs are time-limited access URLs, not end-to-end encryption.
